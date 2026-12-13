@@ -1,0 +1,5 @@
+<Solution>
+  <Project Path="QmxRigControl.CatEngine/QmxRigControl.CatEngine.csproj" />
+  <Project Path="QmxRigControl.RigModel/QmxRigControl.RigModel.csproj" />
+  <Project Path="QmxRigControl.Tests/QmxRigControl.Tests.csproj" />
+</Solution>
