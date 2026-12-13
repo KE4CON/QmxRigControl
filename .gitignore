@@ -1,0 +1,38 @@
+# .NET build output
+bin/
+obj/
+
+# Packaging / release output
+artifacts/
+publish/
+
+# Python doc-pipeline bytecode cache
+__pycache__/
+*.pyc
+
+# User-specific files
+*.user
+*.suo
+.vs/
+.idea/
+.vscode/
+
+# OS files
+.DS_Store
+
+# Microsoft Office temporary files
+~$*
+~WRL*.tmp
+~*.tmp
+
+# The owner's real data never goes in the repository (P4/P9): settings, logs, captures from a real radio
+settings.json
+*.adi
+*.adif
+*.sqlite
+*.db
+*.log
+*.csv
+
+# Manuals web reader — pure build output
+docs/reader/
