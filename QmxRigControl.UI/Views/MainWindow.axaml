@@ -1,0 +1,219 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:vm="using:QmxRigControl.UI.ViewModels"
+        mc:Ignorable="d" d:DesignWidth="1100" d:DesignHeight="720"
+        x:Class="QmxRigControl.UI.Views.MainWindow"
+        x:DataType="vm:MainWindowViewModel"
+        Title="QmxRigControl"
+        Width="1100" Height="780" MinWidth="760" MinHeight="560"
+        WindowStartupLocation="CenterScreen"
+        Background="{DynamicResource ThemeBg}">
+
+    <Design.DataContext>
+        <vm:MainWindowViewModel/>
+    </Design.DataContext>
+
+    <Grid RowDefinitions="Auto,Auto,Auto,*,Auto" Margin="12">
+
+        <!-- Row 0: demo banner -->
+        <Border Grid.Row="0" Background="{DynamicResource ThemeWarning}" CornerRadius="4" Padding="10,6"
+                Margin="0,0,0,8" IsVisible="{Binding IsDemo}">
+            <TextBlock Text="DEMO MODE: simulated radio, nothing is transmitted" HorizontalAlignment="Center"
+                       FontWeight="Bold" Foreground="Black"/>
+        </Border>
+
+        <!-- Row 1: connection bar -->
+        <Border Grid.Row="1" Classes="panel" Margin="0,0,0,10">
+            <Grid ColumnDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,*,Auto">
+                <TextBlock Grid.Column="0" Text="Port" VerticalAlignment="Center" Margin="0,0,8,0"
+                           Foreground="{DynamicResource ThemeSubtext}"/>
+                <ComboBox Grid.Column="1" ItemsSource="{Binding Ports}" SelectedItem="{Binding SelectedPort}"
+                          MinWidth="150" IsEnabled="{Binding IsDisconnected}" PlaceholderText="no ports found"/>
+                <Button Grid.Column="2" Classes="tool" Content="↻" Margin="6,0,0,0"
+                        Command="{Binding RefreshPortsCommand}" IsEnabled="{Binding IsDisconnected}"
+                        ToolTip.Tip="Look for serial ports again"/>
+                <Button Grid.Column="3" Classes="tool" Content="Connect" Margin="6,0,0,0"
+                        Command="{Binding ConnectCommand}" IsVisible="{Binding IsDisconnected}"/>
+                <Button Grid.Column="3" Classes="tool" Content="Disconnect" Margin="6,0,0,0"
+                        Command="{Binding DisconnectCommand}" IsVisible="{Binding IsConnected}"/>
+                <Button Grid.Column="4" Classes="tool" Content="Demo QMX" Margin="18,0,0,0"
+                        Command="{Binding DemoQmxCommand}"/>
+                <Button Grid.Column="5" Classes="tool" Content="Demo QDX" Margin="6,0,0,0"
+                        Command="{Binding DemoQdxCommand}"/>
+                <TextBlock Grid.Column="7" Text="{Binding RadioDescription}" VerticalAlignment="Center"
+                           FontWeight="Bold" Foreground="{DynamicResource ThemeText}"/>
+            </Grid>
+        </Border>
+
+        <!-- Row 2: frequency display + transmit -->
+        <Border Grid.Row="2" Classes="panel" Margin="0,0,0,10" IsEnabled="{Binding IsConnected}">
+            <Grid ColumnDefinitions="*,Auto">
+                <StackPanel Grid.Column="0" Spacing="6">
+                    <Border Background="{DynamicResource ThemeLcd}" CornerRadius="6" Padding="16,8">
+                        <Grid ColumnDefinitions="Auto,*,Auto">
+                            <StackPanel Grid.Column="0" VerticalAlignment="Center" Spacing="2" Margin="0,0,18,0">
+                                <TextBlock Text="{Binding ModeText}" FontSize="22" FontWeight="Bold"
+                                           Foreground="{DynamicResource ThemeAccentText}"/>
+                                <TextBlock Text="{Binding BandText}" Foreground="{DynamicResource ThemeSubtext}"/>
+                            </StackPanel>
+                            <TextBlock Grid.Column="1" Text="{Binding FrequencyText}" FontSize="54"
+                                       FontFamily="{DynamicResource ThemeFreqFont}" FontWeight="Bold"
+                                       Foreground="{DynamicResource ThemeFreq}" VerticalAlignment="Center"/>
+                            <StackPanel Grid.Column="2" VerticalAlignment="Center" Spacing="2">
+                                <TextBlock Text="{Binding VfoAText}" FontFamily="{DynamicResource ThemeFreqFont}"
+                                           Foreground="{DynamicResource ThemeSubtext}"/>
+                                <TextBlock Text="{Binding VfoBText}" FontFamily="{DynamicResource ThemeFreqFont}"
+                                           Foreground="{DynamicResource ThemeSubtext}"/>
+                                <TextBlock Text="{Binding RitText}" Foreground="{DynamicResource ThemeSubtext}"/>
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <Button Classes="tool" Content="▼" Command="{Binding TuneDownCommand}" ToolTip.Tip="Tune down one step"/>
+                        <Button Classes="tool" Content="▲" Command="{Binding TuneUpCommand}" ToolTip.Tip="Tune up one step"/>
+                        <ComboBox ItemsSource="{Binding TuneStepOptions}" SelectedItem="{Binding TuneStepHz}" MinWidth="90"
+                                  ToolTip.Tip="Tuning step (Hz)"/>
+                        <TextBlock Text="Hz step" VerticalAlignment="Center" Foreground="{DynamicResource ThemeSubtext}"/>
+                        <TextBox Text="{Binding FrequencyEntry}" PlaceholderText="7.030 or 7030" Width="140" Margin="18,0,0,0">
+                            <TextBox.KeyBindings>
+                                <KeyBinding Gesture="Enter" Command="{Binding SetFrequencyCommand}"/>
+                            </TextBox.KeyBindings>
+                        </TextBox>
+                        <Button Classes="tool" Content="Go" Command="{Binding SetFrequencyCommand}"/>
+                    </StackPanel>
+                </StackPanel>
+
+                <StackPanel Grid.Column="1" Spacing="8" Margin="16,0,0,0" VerticalAlignment="Center" Width="230">
+                    <Button Classes="tool" Classes.on="{Binding TransmitUnlocked}" HorizontalAlignment="Stretch"
+                            Content="{Binding TransmitLockText}" Command="{Binding ToggleTransmitLockCommand}"/>
+                    <Button Classes="ptt" Classes.on="{Binding Transmitting}" HorizontalAlignment="Stretch" Height="56"
+                            Content="{Binding PttText}" Command="{Binding TogglePttCommand}"/>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- Row 3: controls -->
+        <ScrollViewer Grid.Row="3" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+        <Grid ColumnDefinitions="*,10,*" IsEnabled="{Binding IsConnected}" Margin="0,0,0,4">
+            <StackPanel Grid.Column="0" Spacing="10">
+                <Border Classes="panel">
+                    <StackPanel>
+                        <TextBlock Classes="heading" Text="BAND"/>
+                        <ItemsControl ItemsSource="{Binding Bands}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:BandButtonViewModel">
+                                    <Button Classes="tool" Classes.on="{Binding IsCurrent}" Margin="0,0,6,6"
+                                            Content="{Binding Name}" Command="{Binding Select}" CommandParameter="{Binding Band}"/>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <StackPanel Orientation="Horizontal" Spacing="6" IsVisible="{Binding HasBandCommands}">
+                            <Button Classes="tool" Content="Band ▼" Command="{Binding BandDownCommand}"
+                                    ToolTip.Tip="The radio's own band down (its configured bands)"/>
+                            <Button Classes="tool" Content="Band ▲" Command="{Binding BandUpCommand}"
+                                    ToolTip.Tip="The radio's own band up (its configured bands)"/>
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+
+                <Border Classes="panel">
+                    <StackPanel>
+                        <TextBlock Classes="heading" Text="MODE"/>
+                        <ItemsControl ItemsSource="{Binding Modes}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:ModeButtonViewModel">
+                                    <Button Classes="tool" Classes.on="{Binding IsCurrent}" Margin="0,0,6,6"
+                                            Content="{Binding Name}" Command="{Binding Select}" CommandParameter="{Binding Mode}"/>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <Button Classes="tool" Classes.on="{Binding SplitOn}" Content="SPLIT" Command="{Binding ToggleSplitCommand}"/>
+                            <Button Classes="tool" Classes.on="{Binding RitOn}" Content="RIT" Command="{Binding ToggleRitCommand}"/>
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+
+                <Border Classes="panel">
+                    <Grid ColumnDefinitions="Auto,*,Auto" RowDefinitions="Auto,Auto,Auto,Auto">
+                        <TextBlock Grid.ColumnSpan="3" Classes="heading" Text="LEVELS"/>
+                        <TextBlock Grid.Row="1" Text="AF gain" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                        <Slider Grid.Row="1" Grid.Column="1" Minimum="0" Maximum="60" TickFrequency="0.25"
+                                IsSnapToTickEnabled="True" Value="{Binding AfGainDb}"/>
+                        <TextBlock Grid.Row="1" Grid.Column="2" Text="{Binding AfGainDb, StringFormat='{}{0:0.00} dB'}"
+                                   VerticalAlignment="Center" MinWidth="70" TextAlignment="Right"/>
+                        <TextBlock Grid.Row="2" Text="RF gain" VerticalAlignment="Center" Margin="0,0,10,0" IsVisible="{Binding HasRfGain}"/>
+                        <Slider Grid.Row="2" Grid.Column="1" Minimum="0" Maximum="99" TickFrequency="1"
+                                IsSnapToTickEnabled="True" Value="{Binding RfGainDb}" IsVisible="{Binding HasRfGain}"/>
+                        <TextBlock Grid.Row="2" Grid.Column="2" Text="{Binding RfGainDb, StringFormat='{}{0} dB'}"
+                                   VerticalAlignment="Center" TextAlignment="Right" IsVisible="{Binding HasRfGain}"/>
+                        <TextBlock Grid.Row="3" Text="Keyer" VerticalAlignment="Center" Margin="0,0,10,0" IsVisible="{Binding HasCw}"/>
+                        <Slider Grid.Row="3" Grid.Column="1" Minimum="5" Maximum="50" TickFrequency="1"
+                                IsSnapToTickEnabled="True" Value="{Binding KeyerWpm}" IsVisible="{Binding HasCw}"/>
+                        <TextBlock Grid.Row="3" Grid.Column="2" Text="{Binding KeyerWpm, StringFormat='{}{0} WPM'}"
+                                   VerticalAlignment="Center" TextAlignment="Right" IsVisible="{Binding HasCw}"/>
+                    </Grid>
+                </Border>
+            </StackPanel>
+
+            <StackPanel Grid.Column="2" Spacing="10">
+                <Border Classes="panel" IsVisible="{Binding HasMeters}">
+                    <Grid ColumnDefinitions="Auto,*,Auto" RowDefinitions="Auto,Auto,Auto,Auto" >
+                        <TextBlock Grid.ColumnSpan="3" Classes="heading" Text="METERS"/>
+                        <TextBlock Grid.Row="1" Text="S" Margin="0,0,10,4" VerticalAlignment="Center"/>
+                        <ProgressBar Grid.Row="1" Grid.Column="1" Classes="meter" Value="{Binding SMeterPercent}"/>
+                        <TextBlock Grid.Row="1" Grid.Column="2" Text="{Binding SMeterText}" MinWidth="70" TextAlignment="Right"/>
+                        <TextBlock Grid.Row="2" Text="SWR" Margin="0,0,10,4" VerticalAlignment="Center"/>
+                        <ProgressBar Grid.Row="2" Grid.Column="1" Classes="meter" Value="{Binding SwrPercent}"/>
+                        <TextBlock Grid.Row="2" Grid.Column="2" Text="{Binding SwrText}" TextAlignment="Right"/>
+                        <TextBlock Grid.Row="3" Text="PWR" Margin="0,0,10,0" VerticalAlignment="Center"/>
+                        <ProgressBar Grid.Row="3" Grid.Column="1" Classes="meter" Value="{Binding PowerPercent}"/>
+                        <TextBlock Grid.Row="3" Grid.Column="2" Text="{Binding PowerText}" TextAlignment="Right"/>
+                    </Grid>
+                </Border>
+
+                <Border Classes="panel" IsVisible="{Binding HasLcd}">
+                    <StackPanel>
+                        <TextBlock Classes="heading" Text="RADIO DISPLAY"/>
+                        <Border Background="#1d2a1d" CornerRadius="4" Padding="10,6">
+                            <TextBlock Text="{Binding LcdText}" FontFamily="{DynamicResource ThemeFreqFont}"
+                                       FontSize="18" Foreground="#9cff9c" TextWrapping="Wrap" Width="200"
+                                       HorizontalAlignment="Left"/>
+                        </Border>
+                    </StackPanel>
+                </Border>
+
+                <Border Classes="panel" IsVisible="{Binding HasCw}">
+                    <Grid RowDefinitions="Auto,Auto">
+                        <Grid ColumnDefinitions="*,Auto">
+                            <TextBlock Classes="heading" Text="CW DECODER (from the radio)"/>
+                            <Button Grid.Column="1" Classes="tool" Content="Clear" Padding="8,2" Command="{Binding ClearCwCommand}"/>
+                        </Grid>
+                        <TextBox Grid.Row="1" Text="{Binding CwText}" IsReadOnly="True" TextWrapping="Wrap"
+                                 Height="90" FontFamily="{DynamicResource ThemeFreqFont}" Margin="0,6,0,0"/>
+                    </Grid>
+                </Border>
+            </StackPanel>
+        </Grid>
+        </ScrollViewer>
+
+        <!-- Row 4: status line -->
+        <Border Grid.Row="4" Margin="0,10,0,0" Padding="10,6" CornerRadius="4"
+                Background="{DynamicResource ThemePanel}" Classes.error="{Binding StatusIsError}">
+            <Border.Styles>
+                <Style Selector="Border.error">
+                    <Setter Property="Background" Value="{DynamicResource ThemeDangerPanel}"/>
+                </Style>
+            </Border.Styles>
+            <TextBlock Text="{Binding StatusText}" Foreground="{DynamicResource ThemeText}" TextWrapping="Wrap"/>
+        </Border>
+    </Grid>
+</Window>

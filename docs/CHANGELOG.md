@@ -8,6 +8,20 @@ notes the pull request (PR) it landed in, so it can always be traced back in the
 
 ## 2026-12-13
 
+### Phase 2: the main window (PR #2)
+
+The program now has a window. Pick the radio's port and press Connect, or press Demo QMX or Demo QDX to
+try it with a simulated radio (an orange banner says so, and nothing can be transmitted). The window
+shows the frequency large, both VFOs, the mode and band, and RIT. You can tune up and down by 10 Hz to
+10 kHz, type a frequency (7.030 or 7030), jump bands (each band button goes back to where you last were
+on that band), change mode, and switch split and RIT. AF gain is a slider; on a QMX so are RF gain and
+keyer speed, and the window also shows the S, SWR and power meters, a copy of the radio's own display,
+and the radio's CW decoder text. A QDX shows only what a QDX can do.
+
+Transmit stays locked until you click the lock button, then PTT keys the radio; locking again while
+transmitting unkeys at once. Settings (port, tuning step, last frequency per band) are saved in your
+user settings folder, with the previous copy kept as a backup.
+
 ### Phase 1: talk to a QMX or QDX (PR #1)
 
 The engine that speaks the radios' CAT language, and a model of the radio the rest of the program

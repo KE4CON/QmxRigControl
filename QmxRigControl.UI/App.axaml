@@ -1,0 +1,121 @@
+<Application xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="QmxRigControl.UI.App"
+             RequestedThemeVariant="Light">
+
+    <!-- The same Theme* resource keys as IcomRigControl, with its default "Soft raised · Light ·
+         Amber" values, so the two programs look like siblings. IcomRigControl's selectable
+         ThemeManager is NOT copied here: the standard (1.4.0) says shared code becomes a standard
+         template rather than being copied between projects. Recorded in the findings ledger. -->
+    <Application.Resources>
+        <!-- Fluent's own accent (slider thumbs, focus) follows the theme accent. -->
+        <Color x:Key="SystemAccentColor">#f5b324</Color>
+        <Color x:Key="SystemAccentColorDark1">#d99a12</Color>
+        <Color x:Key="SystemAccentColorLight1">#f7c450</Color>
+        <SolidColorBrush x:Key="ThemeBg" Color="#e1d4b7"/>
+        <SolidColorBrush x:Key="ThemePanel" Color="#efe8d6"/>
+        <SolidColorBrush x:Key="ThemePanelBorder" Color="#00000000"/>
+        <SolidColorBrush x:Key="ThemeText" Color="#3a3324"/>
+        <SolidColorBrush x:Key="ThemeSubtext" Color="#6e6448"/>
+        <SolidColorBrush x:Key="ThemeMuted" Color="#978a68"/>
+        <SolidColorBrush x:Key="ThemeButton" Color="#f3ecdb"/>
+        <SolidColorBrush x:Key="ThemeButtonBorder" Color="#d6c9a6"/>
+        <SolidColorBrush x:Key="ThemeButtonText" Color="#3a3324"/>
+        <SolidColorBrush x:Key="ThemeLcd" Color="#ddd0b4"/>
+        <SolidColorBrush x:Key="ThemeFreq" Color="#2c2718"/>
+        <SolidColorBrush x:Key="ThemeAccent" Color="#f5b324"/>
+        <SolidColorBrush x:Key="ThemeAccentText" Color="#7f5c0e"/>
+        <SolidColorBrush x:Key="ThemeOnAccent" Color="#0a0f16"/>
+        <SolidColorBrush x:Key="ThemeDanger" Color="#cc0000"/>
+        <SolidColorBrush x:Key="ThemeOnDanger" Color="#ffffff"/>
+        <SolidColorBrush x:Key="ThemeWarning" Color="#d97706"/>
+        <SolidColorBrush x:Key="ThemeSuccess" Color="#0f7a3b"/>
+        <SolidColorBrush x:Key="ThemeDangerPanel" Color="#f4dcda"/>
+        <CornerRadius x:Key="ThemeRadius">10</CornerRadius>
+        <CornerRadius x:Key="ThemeButtonRadius">7</CornerRadius>
+        <Thickness x:Key="ThemeBorderThickness">1</Thickness>
+        <BoxShadows x:Key="ThemePanelShadow">0 2 6 0 #33000000</BoxShadows>
+        <FontFamily x:Key="ThemeFreqFont">Consolas, Cascadia Mono, Menlo, DejaVu Sans Mono, monospace</FontFamily>
+    </Application.Resources>
+
+    <Application.Styles>
+        <FluentTheme />
+
+        <Style Selector="Button">
+            <Setter Property="HorizontalContentAlignment" Value="Center"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+        </Style>
+
+        <!-- A themed card. Classes="panel" on a Border. -->
+        <Style Selector="Border.panel">
+            <Setter Property="Background" Value="{DynamicResource ThemePanel}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource ThemePanelBorder}"/>
+            <Setter Property="BorderThickness" Value="{DynamicResource ThemeBorderThickness}"/>
+            <Setter Property="CornerRadius" Value="{DynamicResource ThemeRadius}"/>
+            <Setter Property="BoxShadow" Value="{DynamicResource ThemePanelShadow}"/>
+            <Setter Property="Padding" Value="12"/>
+        </Style>
+
+        <Style Selector="TextBlock.heading">
+            <Setter Property="Foreground" Value="{DynamicResource ThemeSubtext}"/>
+            <Setter Property="FontSize" Value="11"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="Margin" Value="0,0,0,6"/>
+        </Style>
+
+        <!-- A themed button. Classes="tool". "on" marks a latched state (split, RIT, the selected
+             mode or band) — used instead of ToggleButton, whose Avalonia 12 bugs STACK-DOTNET lists. -->
+        <Style Selector="Button.tool">
+            <Setter Property="Background" Value="{DynamicResource ThemeButton}"/>
+            <Setter Property="Foreground" Value="{DynamicResource ThemeButtonText}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource ThemeButtonBorder}"/>
+            <Setter Property="BorderThickness" Value="{DynamicResource ThemeBorderThickness}"/>
+            <Setter Property="CornerRadius" Value="{DynamicResource ThemeButtonRadius}"/>
+            <Setter Property="Padding" Value="10,6"/>
+            <Setter Property="MinWidth" Value="52"/>
+        </Style>
+        <Style Selector="Button.tool:pointerover /template/ ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource ThemeAccent}"/>
+            <Setter Property="Foreground" Value="{DynamicResource ThemeOnAccent}"/>
+        </Style>
+        <Style Selector="Button.tool.on">
+            <Setter Property="Background" Value="{DynamicResource ThemeAccent}"/>
+            <Setter Property="Foreground" Value="{DynamicResource ThemeOnAccent}"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+        </Style>
+        <Style Selector="Button.tool.on:pointerover /template/ ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource ThemeAccent}"/>
+            <Setter Property="Foreground" Value="{DynamicResource ThemeOnAccent}"/>
+        </Style>
+
+        <!-- Transmit: red when keyed. -->
+        <Style Selector="Button.ptt">
+            <Setter Property="Background" Value="{DynamicResource ThemeButton}"/>
+            <Setter Property="Foreground" Value="{DynamicResource ThemeDanger}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource ThemeDanger}"/>
+            <Setter Property="BorderThickness" Value="2"/>
+            <Setter Property="CornerRadius" Value="{DynamicResource ThemeButtonRadius}"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="Padding" Value="14,8"/>
+        </Style>
+        <Style Selector="Button.ptt.on">
+            <Setter Property="Background" Value="{DynamicResource ThemeDanger}"/>
+            <Setter Property="Foreground" Value="{DynamicResource ThemeOnDanger}"/>
+        </Style>
+        <Style Selector="Button.ptt:pointerover /template/ ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource ThemeDangerPanel}"/>
+            <Setter Property="Foreground" Value="{DynamicResource ThemeDanger}"/>
+        </Style>
+        <Style Selector="Button.ptt.on:pointerover /template/ ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource ThemeDanger}"/>
+            <Setter Property="Foreground" Value="{DynamicResource ThemeOnDanger}"/>
+        </Style>
+
+        <Style Selector="ProgressBar.meter">
+            <Setter Property="Height" Value="10"/>
+            <Setter Property="MinWidth" Value="120"/>
+            <Setter Property="Foreground" Value="{DynamicResource ThemeAccent}"/>
+            <Setter Property="Background" Value="{DynamicResource ThemeLcd}"/>
+        </Style>
+    </Application.Styles>
+</Application>

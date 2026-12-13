@@ -14,7 +14,7 @@ Status: ☑ fixed (name the regression test) · ◐ partial · ☐ open · ⏸ w
 | **Test command** | `dotnet test QmxRigControl.slnx` |
 | **Coverage command** | `dotnet test QmxRigControl.slnx --collect:"XPlat Code Coverage"` |
 | **Static analysis / lint** | compiler warnings (zero-warning gate in CI) |
-| **Run / launch the app** | none yet (Phase 2) |
+| **Run / launch the app** | `dotnet run --project QmxRigControl.UI` (Demo QMX / Demo QDX need no radio) |
 | **Input-parsing surfaces** (fuzz targets, M3) | `CatFrameParser.Feed`, `IfStatus.TryParse`, `FirmwareInfo.Parse`, `Transceiver.ParseCwBuffer` |
 | **Reference oracle** (M2) | QMX CAT manual 1_04_003; QDX operating manual 1_08 §4.10 |
 | **Concurrency hot spots** (M5) | `Transceiver` request gate + pending reply; poll loop vs UI commands; `SerialCatTransport` write gate |
@@ -27,11 +27,21 @@ Status: ☑ fixed (name the regression test) · ◐ partial · ☐ open · ⏸ w
 
 ## Candidates for the standard
 
-- ☐ (none yet)
+- ☐ IcomRigControl's ThemeManager (Theme* keys, 11 styles, light/dark, accents) as a standard template, so
+  sibling apps share one look without copying code — evidence: QmxRigControl Phase 2 (2026-12-13) had to
+  freeze the default palette instead of copying it — general because: every KE4CON Avalonia app wants it.
 
 ---
 
 ## Sessions
+
+### 2026-12-13 — Phase 2 window check (Claude, Linux container, Avalonia headless renderer)
+Scope: the main window rendered off-screen in three states (not connected, Demo QMX, Demo QDX) and
+looked at. Not covered: a real desktop on Windows/macOS, a real radio, keyboard/screen-reader use.
+- ☑ The QMX layout ran past the bottom of a 720-px window (levels hidden behind the status line) — fixed:
+  controls area now scrolls and the default height is 780. Check: rendered again, all panels visible.
+- ☐ The screenshot harness the standard asks for (`--capture-shots`, shot list, throw-away HOME) is not
+  built yet; this check used a scratch program outside the repository.
 
 ### 2026-12-13 — Adoption audit — KE4CON Engineering Standard v1.4.0 (new project)
 Scope: new repository; compared against every standard document.
