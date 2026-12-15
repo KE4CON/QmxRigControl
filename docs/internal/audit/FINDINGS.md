@@ -33,6 +33,10 @@ Status: ☑ fixed (name the regression test) · ◐ partial · ☐ open · ⏸ w
 
 ## Sessions
 
+### 2026-12-14 — Engineering Standard 1.4.1 (sync branch)
+
+Compared the 1.4.0 copy at `5d5f644` with the shared standard. Checked the 12 generated files against `sync_standard.py` output from Engineering-Standards commit `5cca288`. This check covers the standards files only. Application behavior was outside its scope.
+
 ### 2026-12-13 — Adoption audit — KE4CON Engineering Standard v1.4.0 (new project)
 Scope: new repository; compared against every standard document.
 - ☐ No end-user guides or docs pipeline yet (`docs/build_all.py`, chapters, web reader, drift guard). Due

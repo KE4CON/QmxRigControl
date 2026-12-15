@@ -1,6 +1,6 @@
 # C# / .NET / Avalonia Rules
 
-*KE4CON Engineering Standard v1.4.0 — for projects on C# / .NET with an Avalonia desktop user interface
+*KE4CON Engineering Standard v1.4.1 — for projects on C# / .NET with an Avalonia desktop user interface
 (any KE4CON desktop app). Every rule here was learned on a real bug.*
 
 > **In a nutshell.** .NET 10 LTS, Avalonia 12.x, nullable on, async everywhere with cancellation tokens,
