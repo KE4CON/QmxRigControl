@@ -5,6 +5,18 @@ why, and the pull request.
 
 ---
 
+## 1.5.0 — 2026-12-19
+
+- Add P17 for emergency operations. MC-200 Pro planning exposed the risk of asking operators to recall technical settings under stress. Claude and Codex share the same acceptance check. PR #15.
+
+## 1.4.1 — 2026-12-14
+
+### Clarify P12 before recommending a change (patch)
+
+- In MeshCore Communications, advice assumed deferred parts were available and later replaced a
+  selected part without explaining why. Clarify how Claude and Codex check the same decision record,
+  flag gaps in history and explain any proposed change before the owner decides. PR #14.
+
 ## 1.4.0 — 2026-12-12
 
 ### One shared PDF maker; picture capture can never see the owner's data (minor — new templates and a rule)

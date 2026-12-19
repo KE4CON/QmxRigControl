@@ -6,6 +6,10 @@ notes the pull request (PR) it landed in, so it can always be traced back in the
 
 ---
 
+## 2026-12-19 — Engineering foundation
+
+- Sync 1.4.0 to 1.5.0. Align Codex and Claude with the Full tier. Record review gaps and the proposed recovery exercise in the findings ledger. No runtime changes.
+
 ## 2026-12-13
 
 ### Phase 1: talk to a QMX or QDX (PR #1)

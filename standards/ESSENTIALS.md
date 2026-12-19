@@ -1,6 +1,6 @@
 # KE4CON Engineering Standard — Essentials
 
-*Version 1.4.0. The rules that apply in every session of every project. This file is what projects
+*Version 1.5.0. The rules that apply in every session of every project. This file is what projects
 import into CLAUDE.md; the full documents (same folder) give the reasons and details — read them when
 the task calls for it.*
 
@@ -29,12 +29,21 @@ the task calls for it.*
 - **P10 Every bug gets a regression test** before moving on.
 - **P11 Trust evidence, not memory.** Build and test before changing anything. Check status claims against the
   code and `git log`. After a large write, check size/line count and read both ends.
-- **P12 Record decisions** with findings, choice, and what would reopen them ("do not revisit without new evidence").
+- **P12 Record decisions** with findings, choice and what would reopen them. Before recommending anything,
+  review the entire available conversation chain, prior advice, corrections, current files, shared decisions
+  and purchase status. Flag missing history and ask if it matters. Correct errors explicitly. Revisit a
+  choice only on new evidence or owner direction. Explain the old choice, evidence, comparison and impact.
+  Keep the choice until the owner approves a change, then update the shared record.
 - **P13 One source of truth** per generated file, declared in a manifest; never hand-edit generated output;
   regenerate in the same commit as the edit; a CI drift guard (date stamps masked) enforces it.
 - **P14 Ask before redesigning**; build phases in order; the backlog is not a plan.
 - **P15 Lean dependencies** — list a package in CLAUDE.md before adding it; prefer managed/cross-platform; keep CVE pins.
 - **P16 Respect others' work** — no copyrighted product photos, no redistributing manufacturer data, license-check borrowed code.
+
+- **P17 Emergency operations** — Claude and Codex must design for muscle memory under stress.
+  Keep routine actions consistent. Guide setup and recovery with safe, editable defaults on Windows,
+  macOS and Linux. Require no commands, programming or operating system expertise. Preserve offline
+  work and safety gates. Test without a manual and record gaps in the shared handoff.
 
 ## Quality gates (full text: `QA.md`)
 - Every PR: zero warnings and all tests green on Windows, macOS and Linux; docs drift guard passes. Never
