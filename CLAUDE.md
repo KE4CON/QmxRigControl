@@ -98,6 +98,9 @@ targets at least 44 px, no hover-only controls, no window wider than the screen.
   SDL's file-backed "disk" input only. Not COMPLETE until it has shown a real QMX/QDX (see Unverified).
 - **Phase 3B — Transmit protection** (Tab5): high-SWR cutoff (QMX/QMX+; default 3.0:1, latched until
   cleared), band check before transmitting (dial plus audio tone; cannot stop a paddle on the radio).
+  IN PROGRESS (PR #7): `Services.TransmitGuard` — two SWR readings in a row at or above `SwrCutoff` (1.5–10)
+  unkey and lock transmit until "Clear SWR stop"; PTT refused unless the whole signal (dial, plus 3 kHz of
+  audio in USB/LSB/DIGI) is inside one band (`BandCheck`). Both settings get a control in Phase 5's editor.
 - **Phase 3C — Callsign lookup** (QRZ/HamQTH; secrets in secrets.json, owner-only, never in settings.json).
 - **Phase 3D — Logbook extras** (Tab5): edit a logged contact, needed/confirmed marks (new country/band/state,
   using the log plus a LoTW confirmations file), log check (missing call/date/reference), export part of the
@@ -151,6 +154,9 @@ Nothing yet.
 - The name each system gives the radio's USB sound card (the waterfall looks for "QMX", "QDX", then
   "QRP Labs"; the operator can pick the input), and that SDL3 delivers it at 48 kHz stereo without loss.
 - Waterfall speed and CPU on the Raspberry Pi 5 (2048-point FFT, about 23 lines a second).
+- What the SW reply means on a real QMX/QMX+ (the cutoff assumes it is SWR ×100, e.g. `SW115;` = 1.15:1),
+  and how quickly it settles after keying (the cutoff waits for two readings in a row, about 0.5 s).
+- Whether `TX0;` stops a transmission keyed by a paddle or straight key plugged into the radio.
 - RIT by tap: RC then RU/RD then RT1 is assumed to give the same offset whether the "CAT RU and RD" menu is
   absolute or relative.
 - BU/BD band stepping order on a real QMX (follows the radio's own band configuration).

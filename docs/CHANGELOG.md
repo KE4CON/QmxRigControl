@@ -8,6 +8,18 @@ notes the pull request (PR) it landed in, so it can always be traced back in the
 
 ## 2026-12-25
 
+### Phase 3B: transmit protection (PR #7)
+
+If the QMX or QMX+ reports an SWR of 3.0:1 or more twice in a row while you transmit, the program stops
+transmitting and locks transmit. A red box under the PTT button says what happened. Transmit can't be
+unlocked again until you press Clear SWR stop, so check the antenna first. The QDX doesn't report SWR,
+so this works on the QMX family only.
+
+PTT is also refused when any part of your signal would be outside an amateur band. In CW that means the
+dial frequency; in USB, LSB and DIGI it is the dial plus up to 3 kHz of audio. The message says which band
+edge is too close. Band edges are the US allocations. Neither check can stop a paddle or key plugged
+straight into the radio.
+
 ### Phase 3A: the live waterfall (PR #6)
 
 A Waterfall window (the Waterfall button, or Ctrl+B). Press Start and the radio switches to I/Q mode and

@@ -49,6 +49,19 @@ Reviewed 5d5f644c2f against Engineering-Standards 6dca62e482 (Full). Confirmed t
 
 ## Sessions
 
+### 2026-12-25 — Phase 3B transmit protection checks (Claude, Linux container)
+Scope: unit tests for `TransmitGuard` and the main window against the demo radio. Not covered: a real
+QMX's SW readings, a real high-SWR load, a paddle keying the radio.
+- ☑ A single SWR spike on key-down does not trip; two readings in a row do. Test: `TwoHighReadingsTripAndItStaysTripped`.
+- ☑ The stop survives unkeying and re-keying from the radio, and unlock is refused until cleared. Test:
+  `HighSwrUnkeysLocksAndStaysLockedUntilCleared`.
+- ☑ USB/DIGI audio can cross a band edge even with the dial inside — the check includes 3 kHz of audio.
+  Test: `TransmitGuardTests.BandCheck`.
+- ☑ The stop message is shown only after the radio confirms the unkey (otherwise the "connected" status
+  after a successful command would overwrite it); the test first waited only for unkey and failed in a
+  Release run — it now waits for the message.
+- ☐ Real radio: SW scale, settling time, whether TX0 stops a paddle — see CLAUDE.md Unverified.
+
 ### 2026-12-25 — Phase 3A waterfall checks (Claude, Linux container)
 Scope: unit and integration tests (164), the waterfall window rendered off-screen at 1100 px and 800 px
 wide (portrait Touch Display 2 at 150 %) and looked at; SDL3 capture end to end through SDL's "disk" input
