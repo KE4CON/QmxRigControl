@@ -37,7 +37,9 @@ Audit trail for this project: `docs/CHANGELOG.md` (changes) and `docs/internal/a
 QMX, QMX+ and QDX only. The CAT protocol does not distinguish a QMX from a QMX+ (both report a "QMX"
 firmware suffix — unverified), so they share one code path. Support is claimed only for radios that
 have been through the hardware checklist (P3); until then every claim is "not yet tested on a real
-radio". Which radios and firmware Jim owns: TO BE RECORDED.
+radio". Jim owns a QMX+ (2026-12-25) on the firmware it shipped with; version to be read from the
+radio (the main window shows it on connect). It may be older than CAT manual 1_04_003, so expect some
+commands (for example `Q9`) to be refused: each refusal must show in the status line, never crash.
 
 ## Core Design Principle: the local log is the backup of record
 Every QSO lands in QmxRigControl's own local log first. Uploads and integrations (LoTW, QRZ, Cloudlog,
