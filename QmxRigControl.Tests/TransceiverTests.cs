@@ -146,6 +146,38 @@ public class TransceiverTests
         await Assert.ThrowsAsync<CatException>(() => rig.ConnectAsync());
     }
 
+    [Fact]
+    public async Task SimulatedRadioNeverReordersReplies()
+    {
+        // Regression: replies to separate writes must arrive in write order, as on a real serial port.
+        var radio = new SimulatedRadioTransport(RadioFamily.Qmx);
+        await radio.OpenAsync();
+        var parser = new CatFrameParser();
+        var seen = new List<string>();
+        var done = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        const int Rounds = 300;
+        radio.DataReceived += (_, b) =>
+        {
+            lock (seen)
+            {
+                foreach (var r in parser.Feed(b)) seen.Add(r.Command);
+                if (seen.Count == Rounds * 2) done.TrySetResult();
+            }
+        };
+        radio.Refuse.Add(CatCommands.RfGain);
+        for (int i = 0; i < Rounds; i++)
+        {
+            await radio.WriteAsync(CatCommandBuilder.SetRfGain(40));          // answered "?;"
+            await radio.WriteAsync(CatCommandBuilder.Get(CatCommands.Identity)); // answered "ID020;"
+        }
+        await done.Task.WaitAsync(Generous);
+        for (int i = 0; i < Rounds; i++)
+        {
+            Assert.Equal("?", seen[2 * i]);
+            Assert.Equal("ID", seen[2 * i + 1]);
+        }
+    }
+
     private sealed class SilentTransport : ICatTransport
     {
         public bool IsOpen { get; private set; }

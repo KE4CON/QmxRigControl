@@ -11,6 +11,8 @@ namespace QmxRigControl.CatEngine;
 public sealed class SimulatedRadioTransport : ICatTransport
 {
     private readonly object _gate = new();
+    private readonly object _deliveryGate = new();
+    private Task _delivery = Task.CompletedTask;
     private readonly CatFrameParser _parser = new();
     private readonly RadioFamily _family;
 
@@ -63,7 +65,12 @@ public sealed class SimulatedRadioTransport : ICatTransport
         if (replies.Length > 0)
         {
             byte[] bytes = Encoding.ASCII.GetBytes(replies.ToString());
-            _ = Task.Run(() => DataReceived?.Invoke(this, bytes), CancellationToken.None);
+            // Deliver asynchronously like a real port, but strictly in the order the commands were written:
+            // a serial port never reorders bytes. (Separate Task.Run calls could, which once let an "ID020;"
+            // overtake the "?;" before it — TransceiverTests.RadioErrorReplySurfacesAsCatException, CI 2026-12-25.)
+            lock (_deliveryGate)
+                _delivery = _delivery.ContinueWith(_ => DataReceived?.Invoke(this, bytes),
+                    CancellationToken.None, TaskContinuationOptions.None, TaskScheduler.Default);
         }
         return Task.CompletedTask;
     }

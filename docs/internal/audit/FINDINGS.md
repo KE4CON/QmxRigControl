@@ -59,6 +59,11 @@ operator acceptance check (needs a person at each platform).
   `RefusesBadCallAndKeepsEntry`, `RefusesBadFrequencyAndKeepsEntry`.
 - ☑ Search text containing `%` or `_` matched everything (SQL LIKE wildcards) — escaped. Test:
   `LogStoreTests.LikeWildcardsInSearchAreLiteral`.
+- ☑ CI (Linux, PR #5) failed `TransceiverTests.RadioErrorReplySurfacesAsCatException`: the simulated radio
+  raised each write's reply on its own `Task.Run`, so an `ID020;` could overtake the `?;` before it — a
+  real port never reorders bytes. Fixed: replies are chained in write order. Test:
+  `TransceiverTests.SimulatedRadioNeverReordersReplies` (the race is rare; the new test did not fail on the
+  old code locally in one run, so the CI failure is the evidence).
 - ☐ P17 acceptance check (log, repeat, recover from a missing radio and a busy WSJT-X port) with an operator
   on Windows, macOS and Linux — not yet run.
 
