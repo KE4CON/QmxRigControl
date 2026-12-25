@@ -47,6 +47,29 @@ public sealed partial class MainWindowViewModel : ObservableObject
         SelectedPort = _settings.SerialPort is { } p && Ports.Contains(p) ? p : Ports.FirstOrDefault();
     }
 
+    /// <summary>The settings object every window shares (load once, then modify — STACK-DOTNET).</summary>
+    public AppSettings Settings => _settings;
+
+    // ---------------- Logbook ----------------
+
+    /// <summary>Set by the app once the log is open; null if the log could not be opened.</summary>
+    public LoggerViewModel? Logbook { get; set; }
+
+    /// <summary>The window listens for this and shows (or brings forward) the logbook window.</summary>
+    public event EventHandler? OpenLogbookRequested;
+
+    [RelayCommand]
+    private void OpenLogbook()
+    {
+        if (Logbook == null)
+        {
+            SetStatus("The logbook could not be opened when the program started — see the message above.", error: true);
+            return;
+        }
+        Logbook.OnRadioState(_rig?.State);
+        OpenLogbookRequested?.Invoke(this, EventArgs.Empty);
+    }
+
     // ---------------- Connection ----------------
 
     public ObservableCollection<string> Ports { get; } = new();
@@ -117,6 +140,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         await rig.DisconnectAsync();
         await rig.DisposeAsync();
         IsConnected = false;
+        Logbook?.OnRadioState(null);
         IsDemo = false;
         TransmitUnlocked = false;
         Transmitting = false;
@@ -170,6 +194,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
     public async Task ShutdownAsync()
     {
         await DisconnectAsync();
+        if (Logbook != null) await Logbook.ShutdownAsync();
         _settings.TuneStepHz = TuneStepHz;
         SaveSettings();
     }
@@ -365,6 +390,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
             PowerPercent = s.PowerWatts is { } pw ? Math.Clamp(pw / PowerFullScaleW * 100, 0, 100) : 0;
             PowerText = s.PowerWatts is { } pwv ? $"{pwv:0.0} W" : "";
             LcdText = s.LcdText ?? "";
+            Logbook?.OnRadioState(s);
         }
         finally
         {

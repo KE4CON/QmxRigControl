@@ -15,7 +15,18 @@ public partial class App : Application
     {
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
-            var vm = new MainWindowViewModel(SettingsService.ForCurrentUser(), new AvaloniaUiDispatcher());
+            var ui = new AvaloniaUiDispatcher();
+            var vm = new MainWindowViewModel(SettingsService.ForCurrentUser(), ui);
+            try
+            {
+                vm.Logbook = new LoggerViewModel(QsoLogger.OpenDefault(), vm.Settings, ui);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or Microsoft.Data.Sqlite.SqliteException)
+            {
+                // Rig control still works without the log (P17: show what still works).
+                vm.StatusText = $"The logbook could not be opened ({ex.Message}). Rig control still works.";
+                vm.StatusIsError = true;
+            }
             var window = new MainWindow { DataContext = vm };
             window.Closing += async (_, _) => await vm.ShutdownAsync();
             desktop.MainWindow = window;
