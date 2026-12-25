@@ -55,6 +55,36 @@ public class TransceiverTests
         Assert.Equal(14_060_000, rig.State.VfoAHz);
     }
 
+    [Theory]
+    [InlineData(RadioFamily.Qmx)]
+    [InlineData(RadioFamily.Qdx)]
+    public async Task IqModeTurnsOnAndOffOnBothRadios(RadioFamily family)
+    {
+        var (rig, radio) = await Connect(family);
+        await rig.SetIqModeAsync(true);
+        Assert.True(radio.IqMode);
+        Assert.True(rig.State.IqMode);
+        Assert.Contains("Q91;", radio.Received);
+        await rig.SetIqModeAsync(false);
+        Assert.False(radio.IqMode);
+        Assert.Contains("Q90;", radio.Received);
+    }
+
+    [Theory]
+    [InlineData(150, 150)]
+    [InlineData(-420, -420)]
+    [InlineData(0, 0)]
+    public async Task RitOffsetClearsThenSets(int hz, int expected)
+    {
+        var (rig, radio) = await Connect(RadioFamily.Qmx);
+        radio.RitHz = 300; // left over from before: must not add up
+        await rig.SetRitOffsetAsync(hz);
+        Assert.Equal(expected, radio.RitHz);
+        Assert.True(radio.RitOn);
+        Assert.Equal(expected, rig.State.RitOffsetHz);
+        await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => rig.SetRitOffsetAsync(1_000));
+    }
+
     [Fact]
     public async Task QdxRefusesCwBeforeSending()
     {

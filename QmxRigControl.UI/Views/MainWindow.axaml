@@ -44,9 +44,13 @@
                         Command="{Binding DemoQdxCommand}"/>
                 <TextBlock Grid.Column="7" Text="{Binding RadioDescription}" VerticalAlignment="Center"
                            FontWeight="Bold" Foreground="{DynamicResource ThemeText}"/>
-                <Button Grid.Column="8" Classes="tool" Content="Logbook" Margin="14,0,0,0"
-                        Command="{Binding OpenLogbookCommand}" HotKey="Ctrl+L"
-                        ToolTip.Tip="Open the logbook (Ctrl+L)"/>
+                <StackPanel Grid.Column="8" Orientation="Horizontal" Margin="14,0,0,0" Spacing="6">
+                    <Button Classes="tool" Content="Waterfall" Command="{Binding OpenWaterfallCommand}" HotKey="Ctrl+B"
+                            ToolTip.Tip="Open the live waterfall (Ctrl+B)"/>
+                    <Button Classes="tool" Content="Logbook"
+                            Command="{Binding OpenLogbookCommand}" HotKey="Ctrl+L"
+                            ToolTip.Tip="Open the logbook (Ctrl+L)"/>
+                </StackPanel>
             </Grid>
         </Border>
 

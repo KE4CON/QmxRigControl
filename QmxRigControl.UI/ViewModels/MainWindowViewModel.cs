@@ -2,7 +2,9 @@ using System.Collections.ObjectModel;
 using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using QmxRigControl.Audio;
 using QmxRigControl.CatEngine;
+using QmxRigControl.Dsp;
 using QmxRigControl.RigModel;
 using QmxRigControl.Services;
 
@@ -14,7 +16,7 @@ namespace QmxRigControl.UI.ViewModels;
 /// Every radio command goes through <see cref="RunAsync"/>, which shows failures in the status line
 /// instead of throwing into the UI (P6).
 /// </summary>
-public sealed partial class MainWindowViewModel : ObservableObject
+public sealed partial class MainWindowViewModel : ObservableObject, IWaterfallHost
 {
     public static readonly int[] TuneSteps = [10, 100, 1_000, 10_000];
     private const int MaxCwLogLength = 2_000;
@@ -45,6 +47,88 @@ public sealed partial class MainWindowViewModel : ObservableObject
             Bands.Add(new BandButtonViewModel(band, SelectBandCommand));
         RefreshPorts();
         SelectedPort = _settings.SerialPort is { } p && Ports.Contains(p) ? p : Ports.FirstOrDefault();
+        Waterfall = new WaterfallViewModel(this, _settings, ui);
+    }
+
+    // ---------------- Waterfall ----------------
+
+    public WaterfallViewModel Waterfall { get; }
+
+    /// <summary>The window listens for this and shows (or brings forward) the waterfall window.</summary>
+    public event EventHandler? OpenWaterfallRequested;
+
+    [RelayCommand]
+    private void OpenWaterfall()
+    {
+        Waterfall.OnRadioState(_rig?.State);
+        OpenWaterfallRequested?.Invoke(this, EventArgs.Empty);
+    }
+
+    async Task<bool> IWaterfallHost.TuneAsync(long hz)
+    {
+        bool ok = false;
+        await RunAsync(async r => { await r.SetFrequencyAsync(hz, r.State.ReceiveOnVfoB); ok = true; });
+        return ok;
+    }
+
+    async Task<bool> IWaterfallHost.SetRitAsync(int offsetHz)
+    {
+        bool ok = false;
+        await RunAsync(async r => { await r.SetRitOffsetAsync(offsetHz); ok = true; });
+        return ok;
+    }
+
+    async Task<bool> IWaterfallHost.SetIqModeAsync(bool on)
+    {
+        bool ok = false;
+        await RunAsync(async r => { await r.SetIqModeAsync(on); ok = true; });
+        return ok;
+    }
+
+    IReadOnlyList<string> IWaterfallHost.AudioInputs(out string? error)
+    {
+        error = null;
+        try
+        {
+            return SdlAudio.RecordingDevices().Select(d => d.Name).ToList();
+        }
+        catch (AudioException ex)
+        {
+            error = ex.Message;
+            return [];
+        }
+    }
+
+    IIqSource? IWaterfallHost.CreateIqSource(string audioInput, out string? whyNot)
+    {
+        whyNot = null;
+        if (_rig == null)
+        {
+            whyNot = "Connect the radio (or start a demo) first.";
+            return null;
+        }
+        if (IsDemo) return new PacedSimulatedIqSource(SimulatedIqSource.DemoScene());
+        IReadOnlyList<AudioInputDevice> inputs;
+        try
+        {
+            inputs = SdlAudio.RecordingDevices();
+        }
+        catch (AudioException ex)
+        {
+            whyNot = ex.Message;
+            return null;
+        }
+        var device = string.IsNullOrEmpty(audioInput)
+            ? SdlAudio.GuessRadio(inputs)
+            : inputs.FirstOrDefault(d => d.Name == audioInput);
+        if (device == null)
+        {
+            whyNot = string.IsNullOrEmpty(audioInput)
+                ? "Couldn't find the radio's sound card (nothing named QMX or QDX). Is the USB cable in? Or pick its input from the list."
+                : $"The input \"{audioInput}\" isn't there now. Is the USB cable in? Press ↻ and pick again.";
+            return null;
+        }
+        return new SdlIqSource(device);
     }
 
     /// <summary>The settings object every window shares (load once, then modify — STACK-DOTNET).</summary>
@@ -128,6 +212,8 @@ public sealed partial class MainWindowViewModel : ObservableObject
     {
         var rig = _rig;
         if (rig == null) return;
+        // Turn I/Q mode off while the radio can still hear us, so its audio works for WSJT-X again.
+        if (Waterfall.IsRunning) await Waterfall.StopCaptureAsync(turnOffIqMode: true, "Radio disconnected; the waterfall stopped.");
         _rig = null;
         rig.StateChanged -= OnStateChanged;
         rig.CwDecoded -= OnCwDecoded;
@@ -141,6 +227,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         await rig.DisposeAsync();
         IsConnected = false;
         Logbook?.OnRadioState(null);
+        Waterfall.OnRadioState(null);
         IsDemo = false;
         TransmitUnlocked = false;
         Transmitting = false;
@@ -391,6 +478,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
             PowerText = s.PowerWatts is { } pwv ? $"{pwv:0.0} W" : "";
             LcdText = s.LcdText ?? "";
             Logbook?.OnRadioState(s);
+            Waterfall.OnRadioState(s);
         }
         finally
         {

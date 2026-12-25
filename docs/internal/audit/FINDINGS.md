@@ -49,6 +49,23 @@ Reviewed 5d5f644c2f against Engineering-Standards 6dca62e482 (Full). Confirmed t
 
 ## Sessions
 
+### 2026-12-25 — Phase 3A waterfall checks (Claude, Linux container)
+Scope: unit and integration tests (164), the waterfall window rendered off-screen at 1100 px and 800 px
+wide (portrait Touch Display 2 at 150 %) and looked at; SDL3 capture end to end through SDL's "disk" input
+driver. Not covered: a real radio's I/Q, a real sound card, the Pi 5's speed, touch input on real hardware.
+- ☑ FFT checked against a plain DFT; a tone lands in the right bin on both sides of centre; a full-scale
+  tone reads 0 dBFS; Swap I/Q mirrors. Tests: `DspTests`.
+- ☑ Hard-keyed simulated CW splattered clicks across the whole picture (horizontal stripes) — the simulator
+  now shapes keying with a ~4 ms rise and fall, as a real transmitter does. Seen in the rendered window.
+- ☑ Disconnecting while the waterfall ran would have sent Q90 after the radio was already released —
+  I/Q mode is now turned off before the radio is let go. Test: `WaterfallDemoTests`.
+- ☑ A tap that starts a pinch would have retuned the radio — tuning now happens on release, only if the
+  finger didn't slide or pinch.
+- ☑ Capture that goes silent (cable pulled) stops with a plain message instead of hanging. Test:
+  `WaterfallViewModelTests.CaptureFailureStopsAndSaysSo` (simulated failure; real unplugging not tried).
+- ☐ Real QMX/QMX+ and QDX: Q9 syntax, channel order, centre offset, sound-card name — see CLAUDE.md
+  Unverified. ☐ Waterfall CPU on the Pi 5.
+
 ### 2026-12-25 — Phase 3 logger checks (Claude, Linux container)
 Scope: unit and integration tests (116), the Logbook window rendered off-screen and looked at. Not covered:
 a running WSJT-X or JTDX, a real radio, Windows/macOS desktops (CI builds and tests there only), the P17

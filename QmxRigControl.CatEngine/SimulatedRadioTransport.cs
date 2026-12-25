@@ -29,6 +29,7 @@ public sealed class SimulatedRadioTransport : ICatTransport
     public OperatingMode Mode { get; set; }
     public bool Transmitting { get; private set; }
     public bool Split { get; set; }
+    public bool IqMode { get; set; }
     public bool RitOn { get; set; }
     public int RitHz { get; set; }
     public int AfGainSteps { get; set; } = 91;
@@ -107,6 +108,9 @@ public sealed class SimulatedRadioTransport : ICatTransport
                 Transmitting = p == "1"; return null;
             case CatCommands.Transmit: Transmitting = true; return null;
             case CatCommands.Receive: Transmitting = false; return null;
+            case CatCommands.IqMode:
+                if (get) return "Q9" + (IqMode ? 1 : 0);
+                IqMode = p == "1"; return null;
             case CatCommands.Split:
                 if (get) return "SP" + (Split ? 1 : 0);
                 Split = p == "1"; return null;

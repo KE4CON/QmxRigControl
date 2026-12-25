@@ -1,0 +1,100 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:QmxRigControl.UI.ViewModels"
+        xmlns:c="using:QmxRigControl.UI.Controls"
+        x:Class="QmxRigControl.UI.Views.WaterfallWindow"
+        x:DataType="vm:WaterfallViewModel"
+        Title="QmxRigControl — Waterfall"
+        Width="1100" Height="620" MinWidth="560" MinHeight="420"
+        Background="{DynamicResource ThemeBg}">
+
+    <Window.Styles>
+        <!-- Touch Display 2: every control at least 44 px tall (CLAUDE.md touchscreen rule). -->
+        <Style Selector="Button.tool"><Setter Property="MinHeight" Value="44"/><Setter Property="MinWidth" Value="56"/></Style>
+        <Style Selector="TextBlock.error"><Setter Property="Foreground" Value="{DynamicResource ThemeDanger}"/></Style>
+    </Window.Styles>
+
+    <Grid RowDefinitions="Auto,Auto,*,Auto" Margin="10">
+
+        <!-- Row 0: controls. WrapPanel so nothing goes off a narrow (portrait) screen. -->
+        <WrapPanel Grid.Row="0" Margin="0,0,0,8">
+            <Button Classes="tool" Content="Start" Command="{Binding StartCommand}" Margin="0,0,6,6"
+                    IsVisible="{Binding !IsRunning}" ToolTip.Tip="Turn on the radio's I/Q mode and show the band"/>
+            <Button Classes="tool on" Content="Stop" Command="{Binding StopCommand}" Margin="0,0,6,6"
+                    IsVisible="{Binding IsRunning}" ToolTip.Tip="Stop and give the radio's audio back to WSJT-X"/>
+            <ComboBox ItemsSource="{Binding AudioInputs}" SelectedItem="{Binding SelectedAudioInput}" MinHeight="44"
+                      MinWidth="220" MaxWidth="360" Margin="0,0,4,6" IsEnabled="{Binding !IsRunning}" VerticalAlignment="Center"
+                      ToolTip.Tip="The sound-card input the radio's I/Q comes in on"/>
+            <Button Classes="tool" Content="↻" Command="{Binding RefreshAudioInputsCommand}" Margin="0,0,6,6"
+                    IsEnabled="{Binding !IsRunning}" ToolTip.Tip="Look for sound-card inputs again"/>
+
+            <TextBlock Text="Colours" VerticalAlignment="Center" Margin="12,0,6,6" Foreground="{DynamicResource ThemeSubtext}"/>
+            <Button Classes="tool" Classes.on="{Binding PaletteName, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=Classic}"
+                    Content="Classic" Command="{Binding ChoosePaletteCommand}" CommandParameter="Classic" Margin="0,0,4,6"/>
+            <Button Classes="tool" Classes.on="{Binding PaletteName, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=Amber}"
+                    Content="Amber" Command="{Binding ChoosePaletteCommand}" CommandParameter="Amber" Margin="0,0,4,6"/>
+            <Button Classes="tool" Classes.on="{Binding PaletteName, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=Grey}"
+                    Content="Grey" Command="{Binding ChoosePaletteCommand}" CommandParameter="Grey" Margin="0,0,4,6"/>
+
+            <Button Classes="tool" Classes.on="{Binding AutoLevels}" Content="Auto levels" Margin="12,0,6,6"
+                    Command="{Binding ToggleAutoLevelsCommand}" ToolTip.Tip="Follow the noise floor automatically"/>
+            <StackPanel Orientation="Horizontal" Margin="0,0,10,6" VerticalAlignment="Center">
+                <TextBlock Text="Black" VerticalAlignment="Center" Margin="0,0,6,0" Foreground="{DynamicResource ThemeSubtext}"/>
+                <Slider Width="140" Minimum="-160" Maximum="-20" Value="{Binding FloorDb}" IsEnabled="{Binding !AutoLevels}"
+                        ToolTip.Tip="Signal level shown as black (dB)"/>
+            </StackPanel>
+            <StackPanel Orientation="Horizontal" Margin="0,0,10,6" VerticalAlignment="Center">
+                <TextBlock Text="Contrast" VerticalAlignment="Center" Margin="0,0,6,0" Foreground="{DynamicResource ThemeSubtext}"/>
+                <Slider Width="140" Minimum="10" Maximum="120" Value="{Binding RangeDb}" IsDirectionReversed="True"
+                        ToolTip.Tip="dB from black to brightest: right = more contrast"/>
+            </StackPanel>
+            <Button Classes="tool" Classes.on="{Binding SwapIq}" Content="Swap I/Q" Margin="0,0,6,6"
+                    Command="{Binding ToggleSwapIqCommand}"
+                    ToolTip.Tip="Mirror the picture, if signals move the wrong way when you tune"/>
+        </WrapPanel>
+
+        <!-- Row 1: view (zoom, pan, what a tap does) and display touches. -->
+        <WrapPanel Grid.Row="1" Margin="0,0,0,8">
+            <Button Classes="tool" Content="−" Command="{Binding ZoomOutCommand}" Margin="0,0,4,6"
+                    ToolTip.Tip="Zoom out (mouse wheel or pinch also zoom)"/>
+            <TextBlock Text="{Binding SpanText}" VerticalAlignment="Center" MinWidth="56" TextAlignment="Center"
+                       Margin="0,0,4,6" FontWeight="Bold" Foreground="{DynamicResource ThemeText}"/>
+            <Button Classes="tool" Content="+" Command="{Binding ZoomInCommand}" Margin="0,0,10,6"
+                    ToolTip.Tip="Zoom in, down to 2 kHz across"/>
+            <Button Classes="tool" Content="◀" Command="{Binding PanLeftCommand}" Margin="0,0,4,6" ToolTip.Tip="Look lower"/>
+            <Button Classes="tool" Content="Dial" Command="{Binding CenterOnDialCommand}" Margin="0,0,4,6"
+                    ToolTip.Tip="Put the dial in the middle of the picture"/>
+            <Button Classes="tool" Content="▶" Command="{Binding PanRightCommand}" Margin="0,0,10,6" ToolTip.Tip="Look higher"/>
+            <Button Classes="tool" Classes.on="{Binding HoldStill}" Content="Hold still" Margin="0,0,4,6"
+                    Command="{Binding ToggleHoldStillCommand}"
+                    ToolTip.Tip="Keep the picture still while tuning; the dial marker moves instead"/>
+            <Button Classes="tool" Classes.on="{Binding SnapToSignal}" Content="Snap" Margin="0,0,4,6"
+                    Command="{Binding ToggleSnapCommand}" ToolTip.Tip="A tap lands on the strongest signal within 300 Hz"/>
+            <Button Classes="tool" Classes.on="{Binding ClickSetsRit}" Content="Tap sets RIT" Margin="0,0,10,6"
+                    Command="{Binding ToggleClickSetsRitCommand}"
+                    ToolTip.Tip="A tap moves the receiver with RIT and leaves your transmit frequency alone"/>
+            <StackPanel Orientation="Horizontal" Margin="0,0,10,6" VerticalAlignment="Center">
+                <TextBlock Text="Smooth" VerticalAlignment="Center" Margin="0,0,6,0" Foreground="{DynamicResource ThemeSubtext}"/>
+                <Slider Width="110" Minimum="0" Maximum="0.9" Value="{Binding Smoothing}" ToolTip.Tip="Blend each line with the last"/>
+            </StackPanel>
+            <Button Classes="tool" Classes.on="{Binding Flatten}" Content="Flatten" Margin="0,0,4,6"
+                    Command="{Binding ToggleFlattenCommand}" ToolTip.Tip="Take the sound card's curve out of the noise floor"/>
+            <Button Classes="tool" Classes.on="{Binding PeakHold}" Content="Peak" Margin="0,0,4,6"
+                    Command="{Binding TogglePeakHoldCommand}" ToolTip.Tip="Show a slowly falling peak trace"/>
+        </WrapPanel>
+
+        <!-- Row 1: the waterfall. -->
+        <Border Grid.Row="2" BorderBrush="{DynamicResource ThemePanelBorder}" BorderThickness="1" CornerRadius="4" ClipToBounds="True">
+            <c:WaterfallView Name="Fall"/>
+        </Border>
+
+        <!-- Row 2: status. -->
+        <Grid Grid.Row="3" ColumnDefinitions="*,Auto" Margin="0,8,0,0">
+            <TextBlock Grid.Column="0" Text="{Binding StatusText}" TextWrapping="Wrap" VerticalAlignment="Center"
+                       Foreground="{DynamicResource ThemeSubtext}"
+                       Classes.error="{Binding StatusIsError}"/>
+            <TextBlock Grid.Column="1" Text="{Binding CursorText}" FontWeight="Bold" Margin="12,0,0,0"
+                       VerticalAlignment="Center" Foreground="{DynamicResource ThemeText}"/>
+        </Grid>
+    </Grid>
+</Window>

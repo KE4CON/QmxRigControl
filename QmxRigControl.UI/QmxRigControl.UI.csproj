@@ -6,6 +6,8 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
+    <!-- WaterfallView copies its pixels straight into the bitmap's memory (one unsafe block). -->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
 
   <ItemGroup>
@@ -19,6 +21,8 @@
   <ItemGroup>
     <ProjectReference Include="..\QmxRigControl.Services\QmxRigControl.Services.csproj" />
     <ProjectReference Include="..\QmxRigControl.RigModel\QmxRigControl.RigModel.csproj" />
+    <ProjectReference Include="..\QmxRigControl.Dsp\QmxRigControl.Dsp.csproj" />
+    <ProjectReference Include="..\QmxRigControl.Audio\QmxRigControl.Audio.csproj" />
   </ItemGroup>
 
   <ItemGroup>

@@ -53,6 +53,11 @@ WSJT-X, N1MM) are one-way, best-effort additions and never a gate on saving a QS
 - Layer 4 — **UI**: Avalonia views and view-models. Never calls CatEngine; it gets a `Transceiver` only
   from `RigModel.TransceiverFactory`. It may use CatEngine's plain data enums (`OperatingMode`,
   `RadioFamily`) — types, not protocol.
+- Beside the layers — **Dsp** (pure computation, no I/O: FFT, I/Q spectrum, waterfall history and
+  pixels, display processing, signal finder, the simulated I/Q source and the `IIqSource` interface) and
+  **Audio** (the only project that knows SDL3: lists sound-card inputs and captures I/Q as an `IIqSource`).
+  The UI may use both. The waterfall never talks to the radio: it asks the main window through
+  `IWaterfallHost` (tune, RIT, I/Q mode on/off), so every radio failure still lands in `RunAsync`.
 - Every radio command from the UI goes through `MainWindowViewModel.RunAsync`, which shows failures in
   the status line (P6). Radio events are marshalled with `IUiDispatcher` (tests use the immediate one).
 - Latched buttons (band, mode, split, RIT, TX lock, PTT) are `Button` + `Classes.on`, never `ToggleButton`
@@ -76,19 +81,52 @@ WSJT-X, N1MM) are one-way, best-effort additions and never a gate on saving a QS
   TX lock + PTT, AF/RF gain, keyer speed, meters, QMX LCD mirror, CW decoder text, Demo QMX / Demo QDX,
   settings). IN PROGRESS (PR #2 merged 2026-12-25), 81 tests. Not COMPLETE until the user guide exists (docs pipeline ☐).
   Tune (carrier) is left out until how the QMX does it over CAT is confirmed.
-- **Phase 3 — Logger** (SQLite log of record, ADIF import/export, rig-filled frequency/mode, callsign
-  lookup, WSJT-X UDP logging). IN PROGRESS (PR open), 116 tests. Done: `LogStore` (SQLite, soft delete,
-  daily backup), ADIF journal written before every database insert, ADIF import (duplicates skipped) and
-  export, the Logbook window (Ctrl+L) with rig-filled frequency/mode, worked-before, undo, search, and
-  WSJT-X "Logged ADIF" over UDP. Still to do for Phase 3: callsign lookup (QRZ/HamQTH — needs secrets
-  handling) as its own PR.
-- **Phase 3A — Live waterfall** (I/Q over the radio's USB audio, click-to-tune, band-plan strip; QMX/QMX+
-  and QDX). NOT STARTED. Runs after Phase 3 and before Phase 4 (decision B).
-- **Phase 4 — QMX CW** (keyboard/macro sending via KY, keyer speed, decoder window via TB). NOT STARTED.
-- **Phase 5 — QMX settings editor** (MM/ML browse, backup, guarded restore). NOT STARTED.
-- **Later, on request:** LoTW/QRZ/Cloudlog upload, POTA/SOTA activation mode; ideas from the
-  Tab5 panadapter (decision B): POTA/RBN/DX-cluster spots on the waterfall, worked-before and new-country
-  marks from the local log, high-SWR transmit cutoff (QMX), band-edge check before keying.
+- **Phase 3 — Logger.** IN PROGRESS. Main part merged 2026-12-25 (PR #5 merged, 117 tests): `LogStore` (SQLite,
+  soft delete, daily backup), ADIF journal written before every database insert, ADIF import (duplicates
+  skipped) and export, the Logbook window (Ctrl+L) with rig-filled frequency/mode, worked-before, undo,
+  search, and WSJT-X "Logged ADIF" over UDP. Callsign lookup (QRZ/HamQTH, needs secrets handling) is 3C.
+
+Build order from here (decision D). Each line is one or more PRs; "(Tab5)" marks ideas taken from the
+Tab5 QMX panadapter as ideas only — our own code, nothing copied. Every new window must work on Jim's
+Raspberry Pi 5 with the 10.1" Touch Display 2 (1200 × 1920, portrait by default; landscape too): touch
+targets at least 44 px, no hover-only controls, no window wider than the screen.
+- **Phase 3A — Live waterfall** (I/Q over the radio's USB audio via `Q9`, click-to-tune, band-plan strip;
+  QMX/QMX+ and QDX). IN PROGRESS (PR #6, 164 tests): built and tested in demo mode with the extras (Tab5):
+  zoom and pan (48 kHz down to 2 kHz; wheel, pinch or buttons), the picture holds still while tuning (the
+  marker moves), colours, black level, contrast, smoothing, peak hold, flattened noise floor, snap to the
+  nearest CW signal, RIT by tapping a signal. Capture of the radio's USB audio through SDL3 is tested with
+  SDL's file-backed "disk" input only. Not COMPLETE until it has shown a real QMX/QDX (see Unverified).
+- **Phase 3B — Transmit protection** (Tab5): high-SWR cutoff (QMX/QMX+; default 3.0:1, latched until
+  cleared), band check before transmitting (dial plus audio tone; cannot stop a paddle on the radio).
+- **Phase 3C — Callsign lookup** (QRZ/HamQTH; secrets in secrets.json, owner-only, never in settings.json).
+- **Phase 3D — Logbook extras** (Tab5): edit a logged contact, needed/confirmed marks (new country/band/state,
+  using the log plus a LoTW confirmations file), log check (missing call/date/reference), export part of the
+  log (today, or ticked), contest and Field Day logging (serials, class/section, contest name, dupe
+  warnings), signal report from the S-meter (QMX; S9 level checked on a real radio first), logging from
+  JS8Call, passing logged contacts on to GridTracker/JTAlert in WSJT-X's format.
+- **Phase 4 — QMX CW** (keyboard/macro sending via KY, keyer speed, decoder window via TB) plus (Tab5):
+  NEXT button (CQ → report → thanks and log), Stop (drops queued text not yet sent to the radio), two sets
+  of six messages (general; contest with serials), station card picked from the decoded CW.
+- **Phase 5 — QMX settings editor** (MM/ML browse, backup, guarded restore) plus (Tab5): CW profiles (pitch
+  and filter widths — radio settings), settings backup to one file and restore (passwords never in plain
+  text in it).
+- **Phase 6 — Spots and propagation** (Tab5; needs internet, says so when it is missing): POTA, SOTA,
+  DX-cluster and RBN spots on the waterfall (worked-on-band shown gray, click to tune), on-air-now list (last
+  30 minutes), spot alerts for a watch list, who-is-hearing-me map and list (RBN, PSK Reporter, WSPRnet),
+  band conditions (SFI, A, K, day/night ratings), NCDXF beacon schedule (click to listen).
+- **Phase 7 — Portable operating**: POTA/SOTA activation mode, plus (Tab5) self-spot to POTA after the
+  operator confirms (public once sent — P8 gated), places nearby saved for offline use, more award programs
+  (WWFF, IOTA, GMA, WCA, WWBOTA).
+- **Phase 8 — Radio, sound and convenience** (Tab5): 32 memory channels (frequency, mode, name), practice
+  stations on the demo radio (never keys a real radio), listen through the computer (CW/SSB/AM from the
+  I/Q; noise reduction, auto-notch, stereo CW later), receive recorder, four voice messages (QMX/QMX+ with
+  SSB firmware), sharing the radio with WSJT-X/fldigi/N1MM (a local CAT server on this computer only — P9).
+- **Phase 9 — Built-in RTTY and Olivia** (works on QMX, QMX+ and QDX), then PSK31/63 if wanted (QRP Labs
+  says the QDX is not suitable for PSK31). FT8/FT4/WSPR stay with WSJT-X, JS8 with JS8Call, SSTV later.
+- **Later:** LoTW, QRZ, Cloudlog and eQSL uploads.
+- **Left out** (decision D; any can move up on request): auto-answering CQ robot, web/phone control and
+  network commands (no login yet), web radio, WeFax/NavTex, battery/screen/Bluetooth/SD tools, WiFi/clock/GPS
+  setup, the Tab5 firmware updater.
 
 ## Verified on hardware
 Nothing yet.
@@ -104,9 +142,17 @@ Nothing yet.
 - Whether any QMX/QDX CAT reply is affected by the "TS-480 compatibility" menu option other than KY.
 - What the radio answers to FA/FB outside the bands it covers (assumed `?;`, shown in the status line).
 - The S-meter bar's full scale (100 dB) and the meter poll rate (250 ms) on a real radio's CAT port.
-- I/Q mode (`Q9`, listed in both CAT manuals; lasts for the session, not written to EEPROM): the I/Q channel
-  order, any frequency offset between the dial and the centre of the I/Q signal, and whether audio programs
-  such as WSJT-X can work while it is on (the QDX manual says I/Q mode is not suitable for them).
+- I/Q mode (`Q9`, listed in both CAT manuals; lasts for the session, not written to EEPROM): the set syntax
+  (`Q91;`/`Q90;` assumed — the manual gives the values, not an example), the I/Q channel order (the
+  waterfall's Swap I/Q button and `WaterfallSwapIq` setting cover either), any frequency offset between the
+  dial and the centre of the I/Q signal (`IqCenterOffsetHz`, 0 until measured), whether that offset changes
+  in CW mode, and whether audio programs such as WSJT-X can work while it is on (the QDX manual says I/Q mode
+  is not suitable for them).
+- The name each system gives the radio's USB sound card (the waterfall looks for "QMX", "QDX", then
+  "QRP Labs"; the operator can pick the input), and that SDL3 delivers it at 48 kHz stereo without loss.
+- Waterfall speed and CPU on the Raspberry Pi 5 (2048-point FFT, about 23 lines a second).
+- RIT by tap: RC then RU/RD then RT1 is assumed to give the same offset whether the "CAT RU and RD" menu is
+  absolute or relative.
 - BU/BD band stepping order on a real QMX (follows the radio's own band configuration).
 - WSJT-X logging has been tested only with packets this program builds from the documented format
   (NetworkMessage.hpp, community notes), not with a running WSJT-X or JTDX.
@@ -129,10 +175,22 @@ Nothing yet.
   code becomes a standard template, never a copy between projects; the files stay compatible (same ADIF
   field names, UTF-8 byte lengths). Would reopen it: the ADIF/WSJT-X code becoming a standard template.
 
+- **D (2026-12-25, Jim) — build the Tab5 ideas list, except its "leave out" table**, in the order above.
+  Source: the list made in the project's "Find QMX app ideas from video" thread (Tab5 ideas for
+  QmxRigControl, 2026-12-25), from Steffen Lav OZ1LAV's Tab5 QMX panadapter (github.com/SteffenLav/
+  qmx-panadapter, GPL-3.0, community) and M0FXB's video. Ideas only: no code, text or images are copied
+  (P16). Built-in RTTY/Olivia is included, late (Jim: "incorporate everything else"). Also: the app must run
+  on Jim's Raspberry Pi 5 (4 GB) with the 10.1" Touch Display 2. Would reopen: Jim moving a left-out item up,
+  or a real radio showing an idea can't work (for example I/Q mode).
+
 ## Packages (P15 — list before adding)
 - System.IO.Ports 10.0.9 (CatEngine — serial port).
 - Avalonia, Avalonia.Desktop, Avalonia.Themes.Fluent, Avalonia.Fonts.Inter 12.1.0 (UI).
 - CommunityToolkit.Mvvm 8.4.1 (UI view-models).
 - Microsoft.Data.Sqlite 10.0.10 (Services — the log database) with SQLitePCLRaw.lib.e_sqlite3 3.50.3 pinned
   (CVE-2025-6965, STACK-DOTNET); `LogStoreTests.NativeSqliteIsPatched` checks the loaded version.
+- ppy.SDL3-CS 2026.1217.0 (Audio — capturing the radio's I/Q from its USB sound card for the waterfall).
+  MIT; SDL3 natives for win-x64/arm64, osx-x64/arm64, linux-x64/arm64 (the Pi 5) in the package. Chosen
+  2026-12-25 over PortAudioSharp2 (no stated license, last update Oct 2025) and per-OS code (three back ends).
+  Only `QmxRigControl.Audio` references it, behind `IIqSource`, so it can be swapped. Jim to confirm at review.
 - xunit 2.9.3, xunit.runner.visualstudio 3.1.4, Microsoft.NET.Test.Sdk 17.14.1, coverlet.collector 6.0.4 (tests).
