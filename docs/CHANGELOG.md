@@ -6,6 +6,14 @@ notes the pull request (PR) it landed in, so it can always be traced back in the
 
 ---
 
+## 2026-12-25
+
+### Plan: the live waterfall comes right after the logger (PR #4)
+
+Jim chose to build a live waterfall with click-to-tune straight after the logger, ahead of CW sending and
+the settings editor. The plan also lists other ideas from the Tab5 QMX panadapter for later: live spots,
+worked-before marks, a high-SWR transmit cutoff and a band-edge check. No change to the program yet.
+
 ## 2026-12-19 — Engineering foundation
 
 - Sync 1.4.0 to 1.5.0. Align Codex and Claude with the Full tier. Record review gaps and the proposed recovery exercise in the findings ledger. No runtime changes.
