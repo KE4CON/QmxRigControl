@@ -74,14 +74,17 @@ WSJT-X, N1MM) are one-way, best-effort additions and never a gate on saving a QS
 - **Phase 1 — CAT engine + rig model + simulated radio.** COMPLETE 2026-12-13 (PR #1, 52 tests).
 - **Phase 2 — Main window** (frequency A/B, tuning, bands with per-band memory, mode, split, RIT,
   TX lock + PTT, AF/RF gain, keyer speed, meters, QMX LCD mirror, CW decoder text, Demo QMX / Demo QDX,
-  settings). IN PROGRESS (PR open), 81 tests. Not COMPLETE until the user guide exists (docs pipeline ☐).
+  settings). IN PROGRESS (PR #2 merged 2026-12-25), 81 tests. Not COMPLETE until the user guide exists (docs pipeline ☐).
   Tune (carrier) is left out until how the QMX does it over CAT is confirmed.
 - **Phase 3 — Logger** (SQLite log of record, ADIF import/export, rig-filled frequency/mode, callsign
   lookup, WSJT-X UDP logging). NOT STARTED.
+- **Phase 3A — Live waterfall** (I/Q over the radio's USB audio, click-to-tune, band-plan strip; QMX/QMX+
+  and QDX). NOT STARTED. Runs after Phase 3 and before Phase 4 (decision B).
 - **Phase 4 — QMX CW** (keyboard/macro sending via KY, keyer speed, decoder window via TB). NOT STARTED.
 - **Phase 5 — QMX settings editor** (MM/ML browse, backup, guarded restore). NOT STARTED.
-- **Later, on request:** LoTW/QRZ/Cloudlog upload, POTA/SOTA activation mode, I/Q waterfall from the
-  QMX's USB audio.
+- **Later, on request:** LoTW/QRZ/Cloudlog upload, POTA/SOTA activation mode; ideas from the
+  Tab5 panadapter (decision B): POTA/RBN/DX-cluster spots on the waterfall, worked-before and new-country
+  marks from the local log, high-SWR transmit cutoff (QMX), band-edge check before keying.
 
 ## Verified on hardware
 Nothing yet.
@@ -97,11 +100,19 @@ Nothing yet.
 - Whether any QMX/QDX CAT reply is affected by the "TS-480 compatibility" menu option other than KY.
 - What the radio answers to FA/FB outside the bands it covers (assumed `?;`, shown in the status line).
 - The S-meter bar's full scale (100 dB) and the meter poll rate (250 ms) on a real radio's CAT port.
+- I/Q mode (`Q9`, listed in both CAT manuals; lasts for the session, not written to EEPROM): the I/Q channel
+  order, any frequency offset between the dial and the centre of the I/Q signal, and whether audio programs
+  such as WSJT-X can work while it is on (the QDX manual says I/Q mode is not suitable for them).
 - BU/BD band stepping order on a real QMX (follows the radio's own band configuration).
 
 ## Decision Records
 - **A (2026-12-13, Jim) — a separate sibling app, not part of IcomRigControl.** IcomRigControl's scope is
   locked to three Icom radios; QMX/QDX support lives here in its own private repo, KE4CON/QmxRigControl.
+- **B (2026-12-25, Jim) — the live waterfall is built right after the logger**, ahead of QMX CW and the
+  settings editor. Findings: Jim's inspiration for this app is the Tab5 QMX panadapter
+  (github.com/SteffenLav/qmx-panadapter, community), whose centrepiece is the waterfall. The logger stays
+  first because worked-before marks need the local log. Would reopen it: I/Q mode not working on a real
+  QMX or QDX.
 
 ## Packages (P15 — list before adding)
 - System.IO.Ports 10.0.9 (CatEngine — serial port).
