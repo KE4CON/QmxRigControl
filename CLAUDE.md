@@ -53,6 +53,11 @@ WSJT-X, N1MM) are one-way, best-effort additions and never a gate on saving a QS
 - Layer 4 — **UI**: Avalonia views and view-models. Never calls CatEngine; it gets a `Transceiver` only
   from `RigModel.TransceiverFactory`. It may use CatEngine's plain data enums (`OperatingMode`,
   `RadioFamily`) — types, not protocol.
+- Beside the layers — **Dsp** (pure computation, no I/O: FFT, I/Q spectrum, waterfall history and
+  pixels, display processing, signal finder, the simulated I/Q source and the `IIqSource` interface) and
+  **Audio** (the only project that knows SDL3: lists sound-card inputs and captures I/Q as an `IIqSource`).
+  The UI may use both. The waterfall never talks to the radio: it asks the main window through
+  `IWaterfallHost` (tune, RIT, I/Q mode on/off), so every radio failure still lands in `RunAsync`.
 - Every radio command from the UI goes through `MainWindowViewModel.RunAsync`, which shows failures in
   the status line (P6). Radio events are marshalled with `IUiDispatcher` (tests use the immediate one).
 - Latched buttons (band, mode, split, RIT, TX lock, PTT) are `Button` + `Classes.on`, never `ToggleButton`
@@ -86,10 +91,11 @@ Tab5 QMX panadapter as ideas only — our own code, nothing copied. Every new wi
 Raspberry Pi 5 with the 10.1" Touch Display 2 (1200 × 1920, portrait by default; landscape too): touch
 targets at least 44 px, no hover-only controls, no window wider than the screen.
 - **Phase 3A — Live waterfall** (I/Q over the radio's USB audio via `Q9`, click-to-tune, band-plan strip;
-  QMX/QMX+ and QDX). IN PROGRESS. Then the waterfall extras (Tab5): zoom and pan (48 kHz down to 2 kHz,
-  wheel or pinch), the picture holds still while tuning (the marker moves), display adjustments (colors,
-  black level, contrast, smoothing, peak hold, flattened noise floor), snap to the nearest CW signal, RIT by
-  clicking a signal.
+  QMX/QMX+ and QDX). IN PROGRESS (PR #6, 164 tests): built and tested in demo mode with the extras (Tab5):
+  zoom and pan (48 kHz down to 2 kHz; wheel, pinch or buttons), the picture holds still while tuning (the
+  marker moves), colours, black level, contrast, smoothing, peak hold, flattened noise floor, snap to the
+  nearest CW signal, RIT by tapping a signal. Capture of the radio's USB audio through SDL3 is tested with
+  SDL's file-backed "disk" input only. Not COMPLETE until it has shown a real QMX/QDX (see Unverified).
 - **Phase 3B — Transmit protection** (Tab5): high-SWR cutoff (QMX/QMX+; default 3.0:1, latched until
   cleared), band check before transmitting (dial plus audio tone; cannot stop a paddle on the radio).
 - **Phase 3C — Callsign lookup** (QRZ/HamQTH; secrets in secrets.json, owner-only, never in settings.json).
@@ -136,9 +142,17 @@ Nothing yet.
 - Whether any QMX/QDX CAT reply is affected by the "TS-480 compatibility" menu option other than KY.
 - What the radio answers to FA/FB outside the bands it covers (assumed `?;`, shown in the status line).
 - The S-meter bar's full scale (100 dB) and the meter poll rate (250 ms) on a real radio's CAT port.
-- I/Q mode (`Q9`, listed in both CAT manuals; lasts for the session, not written to EEPROM): the I/Q channel
-  order, any frequency offset between the dial and the centre of the I/Q signal, and whether audio programs
-  such as WSJT-X can work while it is on (the QDX manual says I/Q mode is not suitable for them).
+- I/Q mode (`Q9`, listed in both CAT manuals; lasts for the session, not written to EEPROM): the set syntax
+  (`Q91;`/`Q90;` assumed — the manual gives the values, not an example), the I/Q channel order (the
+  waterfall's Swap I/Q button and `WaterfallSwapIq` setting cover either), any frequency offset between the
+  dial and the centre of the I/Q signal (`IqCenterOffsetHz`, 0 until measured), whether that offset changes
+  in CW mode, and whether audio programs such as WSJT-X can work while it is on (the QDX manual says I/Q mode
+  is not suitable for them).
+- The name each system gives the radio's USB sound card (the waterfall looks for "QMX", "QDX", then
+  "QRP Labs"; the operator can pick the input), and that SDL3 delivers it at 48 kHz stereo without loss.
+- Waterfall speed and CPU on the Raspberry Pi 5 (2048-point FFT, about 23 lines a second).
+- RIT by tap: RC then RU/RD then RT1 is assumed to give the same offset whether the "CAT RU and RD" menu is
+  absolute or relative.
 - BU/BD band stepping order on a real QMX (follows the radio's own band configuration).
 - WSJT-X logging has been tested only with packets this program builds from the documented format
   (NetworkMessage.hpp, community notes), not with a running WSJT-X or JTDX.

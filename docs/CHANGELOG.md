@@ -8,6 +8,25 @@ notes the pull request (PR) it landed in, so it can always be traced back in the
 
 ## 2026-12-25
 
+### Phase 3A: the live waterfall (PR #6)
+
+A Waterfall window (the Waterfall button, or Ctrl+B). Press Start and the radio switches to I/Q mode and
+the window shows about 48 kHz of the band as a scrolling waterfall with a spectrum line above it. Tap or
+click a signal to tune to it; with Snap on, the tap lands on the strongest signal within 300 Hz. With
+"Tap sets RIT" on, a tap moves only the receiver and leaves your transmit frequency alone. A strip under
+the frequency scale shows the band edges (red outside the band) and the usual CW and FT8 spots.
+
+Zoom from 48 kHz down to 2 kHz with the − and + buttons, the mouse wheel or a two-finger pinch, and look
+either side with ◀ and ▶. With Hold still on, the picture stays put while you tune and the dial marker
+moves, until the dial nears an edge. Choose Classic, Amber or Grey colours; set the black level and
+contrast yourself or leave Auto levels on; smooth the picture, show a slowly falling peak trace, or
+flatten the noise floor. Swap I/Q mirrors the picture if a real radio sends its channels the other way.
+
+Stop (or closing the window, or disconnecting) turns I/Q mode off again so WSJT-X can use the radio's
+audio. The demo radios show a pretend 40 m and 20 m band. On a real radio the program reads the radio's
+USB sound card (pick it from the list if it isn't found by name). This needs a new package, ppy.SDL3-CS
+(MIT), listed in CLAUDE.md for Jim to confirm. Not yet tried on a real QMX or QDX.
+
 ### Build plan: the Tab5 ideas (PR #6)
 
 Jim picked the Tab5 QMX panadapter ideas to build, apart from the ones the list suggested leaving out.

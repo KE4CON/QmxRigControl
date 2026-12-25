@@ -203,17 +203,17 @@ public class WaterfallRasterTests
         var r = new WaterfallRaster(16, 4);
         var p = Grey();
         h.Add(LineWithPeakAt(5), 1_000);
-        Assert.True(r.Update(h, 1_000, 100, p));
+        Assert.True(r.Update(h, 1_000 - 800, 1_000 + 800, 100, p));
         Assert.Equal(0xFFFFFFFFu, r.Pixels[5]);
-        Assert.False(r.Update(h, 1_000, 100, p));
+        Assert.False(r.Update(h, 1_000 - 800, 1_000 + 800, 100, p));
 
         h.Add(LineWithPeakAt(9), 1_000);
-        r.Update(h, 1_000, 100, p);
+        r.Update(h, 1_000 - 800, 1_000 + 800, 100, p);
         Assert.Equal(0xFFFFFFFFu, r.Pixels[9]);          // newest on top
         Assert.Equal(0xFFFFFFFFu, r.Pixels[16 + 5]);     // older one row down
 
         // Radio moves up 200 Hz (2 bins): the same signals now sit 2 pixels further left.
-        r.Update(h, 1_200, 100, p);
+        r.Update(h, 1_200 - 800, 1_200 + 800, 100, p);
         Assert.Equal(0xFFFFFFFFu, r.Pixels[7]);
         Assert.Equal(0xFFFFFFFFu, r.Pixels[16 + 3]);
         Assert.Equal(0xFF000000u, r.Pixels[16 + 5]);
@@ -225,9 +225,22 @@ public class WaterfallRasterTests
         var h = new WaterfallHistory(2);
         var r = new WaterfallRaster(4, 1);
         h.Add(LineWithPeakAt(13), 0); // 16 bins into 4 pixels: bin 13 is in pixel 3
-        r.Update(h, 0, 1, Grey());
+        r.Update(h, -8, 8, 1, Grey());
         Assert.Equal(0xFFFFFFFFu, r.Pixels[3]);
         Assert.Equal(0xFF000000u, r.Pixels[2]);
+    }
+
+    [Fact]
+    public void ZoomShowsPartOfTheLine()
+    {
+        var h = new WaterfallHistory(2);
+        var r = new WaterfallRaster(8, 1);
+        h.Add(LineWithPeakAt(10), 0); // 16 bins of 1 Hz: bin 10 covers +2…+3 Hz
+        r.Update(h, 0, 4, 1, Grey()); // view 0…4 Hz, half a bin per pixel
+        Assert.Equal(0xFFFFFFFFu, r.Pixels[4]);
+        Assert.Equal(0xFFFFFFFFu, r.Pixels[5]);
+        Assert.Equal(0xFF000000u, r.Pixels[3]);
+        Assert.Equal(0xFF000000u, r.Pixels[6]);
     }
 
     [Fact]
@@ -237,11 +250,66 @@ public class WaterfallRasterTests
         var r = new WaterfallRaster(16, 1);
         var p = Grey();
         h.Add(Enumerable.Repeat(-60f, 16).ToArray(), 0);
-        r.Update(h, 0, 1, p);
+        r.Update(h, -8, 8, 1, p);
         uint before = r.Pixels[0];
         p.FloorDb = -60;
-        Assert.True(r.Update(h, 0, 1, p));
+        Assert.True(r.Update(h, -8, 8, 1, p));
         Assert.NotEqual(before, r.Pixels[0]);
         Assert.Equal(0xFF000000u, r.Pixels[0]);
+    }
+}
+
+public class SpectrumProcessorTests
+{
+    [Fact]
+    public void FlattenRemovesASlopedNoiseFloor()
+    {
+        var proc = new SpectrumProcessor { Flatten = true };
+        float[] Sloped() => Enumerable.Range(0, 512).Select(i => -120f + i * 0.05f).ToArray(); // 25 dB tilt
+        float[] last = [];
+        for (int k = 0; k < 200; k++) last = proc.Process(Sloped());
+        Assert.InRange(last[^40] - last[40], -2f, 2f);
+    }
+
+    [Fact]
+    public void FlattenKeepsASignal()
+    {
+        var proc = new SpectrumProcessor { Flatten = true };
+        float[] Line() { var l = Enumerable.Repeat(-120f, 512).ToArray(); l[256] = -60; return l; }
+        float[] last = [];
+        for (int k = 0; k < 200; k++) last = proc.Process(Line());
+        Assert.True(last[256] - last[100] > 50);
+    }
+
+    [Fact]
+    public void SmoothingBlendsAndPeakHoldDecays()
+    {
+        var proc = new SpectrumProcessor { Smoothing = 0.5, PeakHold = true, PeakDecayDb = 1 };
+        proc.Process([0f]);
+        var smoothed = proc.Process([-10f]);
+        Assert.Equal(-5f, smoothed[0], 3);
+        Assert.Equal(-1f, proc.Peak![0], 3);
+        proc.PeakHold = false;
+        proc.Process([0f]);
+        Assert.Null(proc.Peak);
+    }
+
+    [Fact]
+    public void SnapFindsTheNearbySignalToAFractionOfABin()
+    {
+        var axis = new SpectrumAxis(7_030_000, 48_000, 2048);
+        var spec = new IqSpectrum(2048);
+        float[]? line = null;
+        spec.LineReady += l => line = l;
+        var src = new SimulatedIqSource(seed: 5) { CenterHz = 7_030_000, NoiseDb = -110 };
+        src.Add(new SimulatedIqSource.Carrier(7_030_437, -40));
+        src.Add(new SimulatedIqSource.Carrier(7_031_500, -30)); // stronger, but too far away
+        var buf = new float[4096];
+        src.Read(buf);
+        spec.AddInterleaved(buf);
+        double? hz = SignalFinder.NearestSignal(line!, axis, 7_030_300);
+        Assert.NotNull(hz);
+        Assert.InRange(hz!.Value, 7_030_437 - 4, 7_030_437 + 4);
+        Assert.Null(SignalFinder.NearestSignal(line!, axis, 7_040_000));
     }
 }

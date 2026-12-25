@@ -5,7 +5,7 @@
         x:Class="QmxRigControl.UI.Views.WaterfallWindow"
         x:DataType="vm:WaterfallViewModel"
         Title="QmxRigControl — Waterfall"
-        Width="1100" Height="560" MinWidth="560" MinHeight="380"
+        Width="1100" Height="620" MinWidth="560" MinHeight="420"
         Background="{DynamicResource ThemeBg}">
 
     <Window.Styles>
@@ -14,7 +14,7 @@
         <Style Selector="TextBlock.error"><Setter Property="Foreground" Value="{DynamicResource ThemeDanger}"/></Style>
     </Window.Styles>
 
-    <Grid RowDefinitions="Auto,*,Auto" Margin="10">
+    <Grid RowDefinitions="Auto,Auto,*,Auto" Margin="10">
 
         <!-- Row 0: controls. WrapPanel so nothing goes off a narrow (portrait) screen. -->
         <WrapPanel Grid.Row="0" Margin="0,0,0,8">
@@ -53,13 +53,43 @@
                     ToolTip.Tip="Mirror the picture, if signals move the wrong way when you tune"/>
         </WrapPanel>
 
+        <!-- Row 1: view (zoom, pan, what a tap does) and display touches. -->
+        <WrapPanel Grid.Row="1" Margin="0,0,0,8">
+            <Button Classes="tool" Content="−" Command="{Binding ZoomOutCommand}" Margin="0,0,4,6"
+                    ToolTip.Tip="Zoom out (mouse wheel or pinch also zoom)"/>
+            <TextBlock Text="{Binding SpanText}" VerticalAlignment="Center" MinWidth="56" TextAlignment="Center"
+                       Margin="0,0,4,6" FontWeight="Bold" Foreground="{DynamicResource ThemeText}"/>
+            <Button Classes="tool" Content="+" Command="{Binding ZoomInCommand}" Margin="0,0,10,6"
+                    ToolTip.Tip="Zoom in, down to 2 kHz across"/>
+            <Button Classes="tool" Content="◀" Command="{Binding PanLeftCommand}" Margin="0,0,4,6" ToolTip.Tip="Look lower"/>
+            <Button Classes="tool" Content="Dial" Command="{Binding CenterOnDialCommand}" Margin="0,0,4,6"
+                    ToolTip.Tip="Put the dial in the middle of the picture"/>
+            <Button Classes="tool" Content="▶" Command="{Binding PanRightCommand}" Margin="0,0,10,6" ToolTip.Tip="Look higher"/>
+            <Button Classes="tool" Classes.on="{Binding HoldStill}" Content="Hold still" Margin="0,0,4,6"
+                    Command="{Binding ToggleHoldStillCommand}"
+                    ToolTip.Tip="Keep the picture still while tuning; the dial marker moves instead"/>
+            <Button Classes="tool" Classes.on="{Binding SnapToSignal}" Content="Snap" Margin="0,0,4,6"
+                    Command="{Binding ToggleSnapCommand}" ToolTip.Tip="A tap lands on the strongest signal within 300 Hz"/>
+            <Button Classes="tool" Classes.on="{Binding ClickSetsRit}" Content="Tap sets RIT" Margin="0,0,10,6"
+                    Command="{Binding ToggleClickSetsRitCommand}"
+                    ToolTip.Tip="A tap moves the receiver with RIT and leaves your transmit frequency alone"/>
+            <StackPanel Orientation="Horizontal" Margin="0,0,10,6" VerticalAlignment="Center">
+                <TextBlock Text="Smooth" VerticalAlignment="Center" Margin="0,0,6,0" Foreground="{DynamicResource ThemeSubtext}"/>
+                <Slider Width="110" Minimum="0" Maximum="0.9" Value="{Binding Smoothing}" ToolTip.Tip="Blend each line with the last"/>
+            </StackPanel>
+            <Button Classes="tool" Classes.on="{Binding Flatten}" Content="Flatten" Margin="0,0,4,6"
+                    Command="{Binding ToggleFlattenCommand}" ToolTip.Tip="Take the sound card's curve out of the noise floor"/>
+            <Button Classes="tool" Classes.on="{Binding PeakHold}" Content="Peak" Margin="0,0,4,6"
+                    Command="{Binding TogglePeakHoldCommand}" ToolTip.Tip="Show a slowly falling peak trace"/>
+        </WrapPanel>
+
         <!-- Row 1: the waterfall. -->
-        <Border Grid.Row="1" BorderBrush="{DynamicResource ThemePanelBorder}" BorderThickness="1" CornerRadius="4" ClipToBounds="True">
+        <Border Grid.Row="2" BorderBrush="{DynamicResource ThemePanelBorder}" BorderThickness="1" CornerRadius="4" ClipToBounds="True">
             <c:WaterfallView Name="Fall"/>
         </Border>
 
         <!-- Row 2: status. -->
-        <Grid Grid.Row="2" ColumnDefinitions="*,Auto" Margin="0,8,0,0">
+        <Grid Grid.Row="3" ColumnDefinitions="*,Auto" Margin="0,8,0,0">
             <TextBlock Grid.Column="0" Text="{Binding StatusText}" TextWrapping="Wrap" VerticalAlignment="Center"
                        Foreground="{DynamicResource ThemeSubtext}"
                        Classes.error="{Binding StatusIsError}"/>

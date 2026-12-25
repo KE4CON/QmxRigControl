@@ -34,7 +34,7 @@ public sealed class AppSettings
     public double WaterfallFloorDb { get; set; } = -110;
 
     /// <summary>dB from darkest to brightest colour ("contrast": smaller is punchier).</summary>
-    public double WaterfallRangeDb { get; set; } = 60;
+    public double WaterfallRangeDb { get; set; } = 70;
 
     /// <summary>Follow the noise floor automatically.</summary>
     public bool WaterfallAutoLevels { get; set; } = true;
@@ -46,6 +46,24 @@ public sealed class AppSettings
     /// <summary>RF frequency of the middle of the I/Q signal, minus the dial frequency. UNVERIFIED on a real
     /// radio; 0 until measured.</summary>
     public int IqCenterOffsetHz { get; set; }
+
+    /// <summary>Waterfall width (zoom), Hz: 48000 down to 2000.</summary>
+    public int WaterfallSpanHz { get; set; } = 48_000;
+
+    /// <summary>Keep the picture still while tuning (the dial marker moves) until the dial nears an edge.</summary>
+    public bool WaterfallHoldStill { get; set; } = true;
+
+    /// <summary>A click lands on the strongest signal within 300 Hz.</summary>
+    public bool WaterfallSnap { get; set; } = true;
+
+    /// <summary>0 (off) … 0.9 (very smooth).</summary>
+    public double WaterfallSmoothing { get; set; } = 0.3;
+
+    /// <summary>Take the sound card's curve out of the noise floor.</summary>
+    public bool WaterfallFlatten { get; set; }
+
+    /// <summary>Show a slowly falling peak trace on the spectrum.</summary>
+    public bool WaterfallPeakHold { get; set; }
 
     /// <summary>The sound-card input the radio's I/Q comes in on, by the name the system gives it.
     /// Empty = pick the one with QMX/QDX in its name.</summary>

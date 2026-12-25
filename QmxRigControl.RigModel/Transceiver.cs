@@ -214,6 +214,17 @@ public sealed class Transceiver : IAsyncDisposable
         Publish(_state with { RitOn = on });
     }
 
+    /// <summary>Set the RIT offset (−999…+999 Hz) and turn RIT on. Clears first (RC), then RU/RD, so the
+    /// result is the same whether the radio's "CAT RU and RD" menu is absolute or relative.</summary>
+    public async Task SetRitOffsetAsync(int hz, CancellationToken ct = default)
+    {
+        if (hz is < -999 or > 999) throw new ArgumentOutOfRangeException(nameof(hz), "RIT can move at most 999 Hz from the dial.");
+        await SendAsync(CatCommandBuilder.ClearRit(), ct);
+        if (hz != 0) await SendAsync(CatCommandBuilder.RitOffset(hz), ct);
+        await SendAsync(CatCommandBuilder.SetRit(true), ct);
+        Publish(_state with { RitOn = true, RitOffsetHz = hz });
+    }
+
     public async Task SetAfGainAsync(double db, CancellationToken ct = default)
     {
         int steps = (int)Math.Round(db * 4);

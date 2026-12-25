@@ -26,10 +26,42 @@ public sealed class WaterfallView : Control
     private WaterfallViewModel? _vm;
     private double? _cursorX;
 
+    private Point? _pressedAt;
+    private bool _pinched;
+    private double _pinchBase = 1;
+
     public WaterfallView()
     {
         ClipToBounds = true;
         Cursor = new Cursor(StandardCursorType.Cross);
+        // Two-finger pinch zooms (Touch Display 2); the mouse wheel does the same on a desktop.
+        GestureRecognizers.Add(new PinchGestureRecognizer());
+        AddHandler(InputElement.PinchEvent, OnPinch);
+        AddHandler(InputElement.PinchEndedEvent, (_, _) => _pinchBase = 1);
+    }
+
+    private void OnPinch(object? sender, PinchEventArgs e)
+    {
+        if (_vm == null) return;
+        _pinched = true;
+        double rel = e.Scale / _pinchBase;
+        if (rel is > 1.35 or < 0.74)
+        {
+            var (low, high) = View();
+            double at = SpectrumAxis.PixelToHz(e.ScaleOrigin.X * Bounds.Width, Bounds.Width, low, high);
+            _vm.Zoom(rel > 1 ? +1 : -1, at);
+            _pinchBase = e.Scale;
+        }
+        e.Handled = true;
+    }
+
+    protected override void OnPointerWheelChanged(PointerWheelEventArgs e)
+    {
+        base.OnPointerWheelChanged(e);
+        if (_vm == null || e.Delta.Y == 0) return;
+        var (low, high) = View();
+        _vm.Zoom(e.Delta.Y > 0 ? +1 : -1, SpectrumAxis.PixelToHz(e.GetPosition(this).X, Bounds.Width, low, high));
+        e.Handled = true;
     }
 
     /// <summary>Spectrum part's share of the height below the strip.</summary>
@@ -46,20 +78,27 @@ public sealed class WaterfallView : Control
 
     private void OnChanged(object? sender, EventArgs e) => InvalidateVisual();
 
-    private (double Low, double High) View()
-    {
-        var axis = _vm!.Axis;
-        return (axis.LowHz, axis.HighHz);
-    }
+    private (double Low, double High) View() => (_vm!.ViewLowHz, _vm.ViewHighHz);
 
+    // A tap (press and release without sliding or pinching) tunes; so a pinch never retunes by accident.
     protected override void OnPointerPressed(PointerPressedEventArgs e)
     {
         base.OnPointerPressed(e);
-        if (_vm == null) return;
-        var (low, high) = View();
-        double hz = SpectrumAxis.PixelToHz(e.GetPosition(this).X, Bounds.Width, low, high);
+        _pressedAt = e.GetPosition(this);
+        _pinched = false;
         e.Handled = true;
-        _ = _vm.TuneToAsync(hz);
+    }
+
+    protected override void OnPointerReleased(PointerReleasedEventArgs e)
+    {
+        base.OnPointerReleased(e);
+        if (_vm == null || _pressedAt is not { } start) return;
+        _pressedAt = null;
+        var at = e.GetPosition(this);
+        if (_pinched || Math.Abs(at.X - start.X) > 12 || Math.Abs(at.Y - start.Y) > 12) return;
+        var (low, high) = View();
+        e.Handled = true;
+        _ = _vm.TuneToAsync(SpectrumAxis.PixelToHz(at.X, Bounds.Width, low, high));
     }
 
     protected override void OnPointerMoved(PointerEventArgs e)
@@ -126,24 +165,14 @@ public sealed class WaterfallView : Control
         var palette = _vm.Palette;
         if (_vm.History.Newest is { } newest && specHeight > 4)
         {
-            var geo = new StreamGeometry();
-            using (var g = geo.Open())
-            {
-                var axis = _vm.Axis;
-                int bins = newest.Db.Length;
-                for (int b = 0; b < bins; b++)
-                {
-                    double hz = axis.BinToHz(b) + (newest.CenterHz - axis.CenterHz);
-                    double t = Math.Clamp((newest.Db[b] - palette.FloorDb) / palette.RangeDb, 0, 1);
-                    var pt = new Point(X(hz), fallTop - 1 - t * (specHeight - 2));
-                    if (b == 0) g.BeginFigure(pt, false); else g.LineTo(pt);
-                }
-            }
-            ctx.DrawGeometry(null, new Pen(new SolidColorBrush(Color.FromRgb(0xF5, 0xD0, 0x60)), 1), geo);
+            var lineAxis = new SpectrumAxis(newest.CenterHz, _vm.SampleRate, newest.Db.Length);
+            if (_vm.PeakLine is { } peak && peak.Length == newest.Db.Length)
+                DrawTrace(ctx, peak, lineAxis, X, low, high, palette, fallTop, specHeight, new SolidColorBrush(Color.FromRgb(0xC0, 0x40, 0x40)));
+            DrawTrace(ctx, newest.Db, lineAxis, X, low, high, palette, fallTop, specHeight, new SolidColorBrush(Color.FromRgb(0xF5, 0xD0, 0x60)));
         }
 
         // 4. Waterfall picture.
-        if (_raster.Update(_vm.History, _vm.CenterHz, _vm.Axis.HzPerBin, palette) || _bitmap == null) CopyToBitmap();
+        if (_raster.Update(_vm.History, low, high, _vm.Axis.HzPerBin, palette) || _bitmap == null) CopyToBitmap();
         if (_bitmap != null)
         {
             using (ctx.PushRenderOptions(new RenderOptions { BitmapInterpolationMode = BitmapInterpolationMode.LowQuality }))
@@ -155,6 +184,26 @@ public sealed class WaterfallView : Control
         ctx.DrawLine(new Pen(accent, 2), new Point(dial, stripTop), new Point(dial, bounds.Height));
         if (_cursorX is { } cx)
             ctx.DrawLine(new Pen(new SolidColorBrush(Colors.White, 0.5), 1), new Point(cx, specTop), new Point(cx, bounds.Height));
+    }
+
+    /// <summary>One spectrum trace, only the bins in view (at most a couple of points per pixel).</summary>
+    private static void DrawTrace(DrawingContext ctx, float[] db, SpectrumAxis axis, Func<double, double> x,
+        double low, double high, WaterfallPalette palette, double bottom, double height, IBrush brush)
+    {
+        int b0 = Math.Max(0, (int)Math.Floor(axis.HzToBin(low)));
+        int b1 = Math.Min(db.Length - 1, (int)Math.Ceiling(axis.HzToBin(high)));
+        if (b1 <= b0) return;
+        var geo = new StreamGeometry();
+        using (var g = geo.Open())
+        {
+            for (int b = b0; b <= b1; b++)
+            {
+                double t = Math.Clamp((db[b] - palette.FloorDb) / palette.RangeDb, 0, 1);
+                var pt = new Point(x(axis.BinToHz(b)), bottom - 1 - t * (height - 2));
+                if (b == b0) g.BeginFigure(pt, false); else g.LineTo(pt);
+            }
+        }
+        ctx.DrawGeometry(null, new Pen(brush, 1), geo);
     }
 
     private static void Marker(DrawingContext ctx, double x, double top, string name, IBrush brush)

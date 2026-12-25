@@ -71,6 +71,13 @@ public sealed partial class MainWindowViewModel : ObservableObject, IWaterfallHo
         return ok;
     }
 
+    async Task<bool> IWaterfallHost.SetRitAsync(int offsetHz)
+    {
+        bool ok = false;
+        await RunAsync(async r => { await r.SetRitOffsetAsync(offsetHz); ok = true; });
+        return ok;
+    }
+
     async Task<bool> IWaterfallHost.SetIqModeAsync(bool on)
     {
         bool ok = false;

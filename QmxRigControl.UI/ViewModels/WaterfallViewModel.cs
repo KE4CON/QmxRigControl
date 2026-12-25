@@ -14,6 +14,9 @@ public interface IWaterfallHost
     /// <summary>Put the radio's dial on this frequency. Returns false (and has shown why) on failure.</summary>
     Task<bool> TuneAsync(long hz);
 
+    /// <summary>Set RIT to this offset from the dial and turn it on. Returns false (and has shown why) on failure.</summary>
+    Task<bool> SetRitAsync(int offsetHz);
+
     /// <summary>Turn the radio's I/Q mode on or off. Returns false (and has shown why) on failure.</summary>
     Task<bool> SetIqModeAsync(bool on);
 
@@ -36,12 +39,16 @@ public sealed partial class WaterfallViewModel : ObservableObject
     public const int FftSize = 2048;
     public const int HistoryLines = 600;
     public static readonly string[] PaletteNames = ["Classic", "Amber", "Grey"];
+    /// <summary>Zoom steps: the width of the picture, Hz (Tab5: 48 kHz down to 2 kHz).</summary>
+    public static readonly int[] Spans = [48_000, 24_000, 12_000, 6_000, 3_000, 2_000];
+    private const double EdgeMargin = 0.1; // the picture recentres when the dial gets this close to an edge
 
     private readonly IWaterfallHost _host;
     private readonly AppSettings _settings;
     private readonly IUiDispatcher _ui;
     private IIqSource? _source;
     private IqSpectrum? _spectrum;
+    private readonly SpectrumProcessor _processor = new();
     private double _noiseEstimate = double.NaN;
     private int _generation; // lines from a stopped capture are dropped
 
@@ -58,6 +65,15 @@ public sealed partial class WaterfallViewModel : ObservableObject
         _swapIq = settings.WaterfallSwapIq;
         Palette.FloorDb = _floorDb;
         Palette.RangeDb = _rangeDb;
+        _spanHz = Spans.Contains(settings.WaterfallSpanHz) ? settings.WaterfallSpanHz : Spans[0];
+        _holdStill = settings.WaterfallHoldStill;
+        _snapToSignal = settings.WaterfallSnap;
+        _smoothing = Math.Clamp(settings.WaterfallSmoothing, 0, 0.9);
+        _flatten = settings.WaterfallFlatten;
+        _peakHold = settings.WaterfallPeakHold;
+        _processor.Smoothing = _smoothing;
+        _processor.Flatten = _flatten;
+        _processor.PeakHold = _peakHold;
     }
 
     public const double MinFloorDb = -160, MaxFloorDb = -20, MinRangeDb = 10, MaxRangeDb = 120;
@@ -82,6 +98,75 @@ public sealed partial class WaterfallViewModel : ObservableObject
     [ObservableProperty] private bool _swapIq;
     [ObservableProperty] private string _cursorText = "";
     [ObservableProperty] private string? _selectedAudioInput;
+    [ObservableProperty] private int _spanHz;
+    [ObservableProperty] private bool _holdStill;
+    [ObservableProperty] private bool _snapToSignal;
+    [ObservableProperty] private bool _clickSetsRit;
+    [ObservableProperty] private double _smoothing;
+    [ObservableProperty] private bool _flatten;
+    [ObservableProperty] private bool _peakHold;
+
+    /// <summary>RF frequency at the middle of the picture. Stays put while tuning (if HoldStill) until the
+    /// dial nears an edge; follows the dial otherwise.</summary>
+    public double ViewCenterHz { get; private set; }
+    public double ViewLowHz => ViewCenterHz - SpanHz / 2.0;
+    public double ViewHighHz => ViewCenterHz + SpanHz / 2.0;
+    public string SpanText => SpanHz >= 1000 ? $"{SpanHz / 1000} kHz" : $"{SpanHz} Hz";
+
+    /// <summary>The peak-hold trace for the newest line (null when off).</summary>
+    public float[]? PeakLine => _processor.Peak;
+
+    [RelayCommand] private void ZoomIn() => Zoom(+1);
+    [RelayCommand] private void ZoomOut() => Zoom(-1);
+
+    /// <summary>One zoom step in (+1) or out (−1), keeping <paramref name="aroundHz"/> (default: the
+    /// middle) where it is on screen, so a wheel or pinch zooms on the spot under the finger.</summary>
+    public void Zoom(int steps, double? aroundHz = null)
+    {
+        int i = Math.Clamp(Array.IndexOf(Spans, SpanHz) + steps, 0, Spans.Length - 1);
+        int next = Spans[i];
+        if (next == SpanHz) return;
+        double anchor = aroundHz ?? ViewCenterHz;
+        double ratio = (double)next / SpanHz;
+        SpanHz = next;
+        SetView(anchor + (ViewCenterHz - anchor) * ratio);
+    }
+
+    [RelayCommand] private void PanLeft() => SetView(ViewCenterHz - SpanHz / 4.0);
+    [RelayCommand] private void PanRight() => SetView(ViewCenterHz + SpanHz / 4.0);
+    [RelayCommand] private void CenterOnDial() => SetView(DialHz);
+    [RelayCommand] private void ToggleHoldStill() => HoldStill = !HoldStill;
+    [RelayCommand] private void ToggleSnap() => SnapToSignal = !SnapToSignal;
+    [RelayCommand] private void ToggleClickSetsRit() => ClickSetsRit = !ClickSetsRit;
+    [RelayCommand] private void ToggleFlatten() => Flatten = !Flatten;
+    [RelayCommand] private void TogglePeakHold() => PeakHold = !PeakHold;
+
+    /// <summary>Move the picture, keeping it inside what the I/Q signal covers.</summary>
+    private void SetView(double centerHz)
+    {
+        double half = SampleRate / 2.0 - SpanHz / 2.0;
+        ViewCenterHz = Math.Clamp(centerHz, CenterHz - half, CenterHz + half);
+        OnPropertyChanged(nameof(ViewCenterHz));
+        Changed?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <summary>After a retune: hold the picture still unless the dial nears an edge (or HoldStill is off).</summary>
+    private void FollowDial()
+    {
+        double margin = SpanHz * EdgeMargin;
+        bool onScreen = DialHz >= ViewLowHz + margin && DialHz <= ViewHighHz - margin;
+        // When the picture is as wide as the I/Q signal it has to move with it.
+        bool full = SpanHz >= SampleRate;
+        if (!HoldStill || !onScreen || full || ViewCenterHz == 0) SetView(DialHz);
+        else SetView(ViewCenterHz);
+    }
+
+    partial void OnSpanHzChanged(int value) { _settings.WaterfallSpanHz = value; OnPropertyChanged(nameof(SpanText)); }
+    partial void OnHoldStillChanged(bool value) { _settings.WaterfallHoldStill = value; if (!value) SetView(DialHz); }
+    partial void OnSnapToSignalChanged(bool value) => _settings.WaterfallSnap = value;
+    partial void OnSmoothingChanged(double value) { _settings.WaterfallSmoothing = value; _processor.Smoothing = value; }
+    partial void OnFlattenChanged(bool value) { _settings.WaterfallFlatten = value; _processor.Flatten = value; }
+    partial void OnPeakHoldChanged(bool value) { _settings.WaterfallPeakHold = value; _processor.PeakHold = value; Changed?.Invoke(this, EventArgs.Empty); }
 
     /// <summary>Sound-card inputs; the first entry, <see cref="AutomaticInput"/>, means "find the radio".</summary>
     public System.Collections.ObjectModel.ObservableCollection<string> AudioInputs { get; } = new();
@@ -115,6 +200,8 @@ public sealed partial class WaterfallViewModel : ObservableObject
     /// <summary>The band the dial is in, for the band-plan strip (null = outside every band).</summary>
     public Band? CurrentBand => BandPlan.Find(DialHz);
 
+    partial void OnSampleRateChanged(int value) => FollowDial();
+
     /// <summary>Called by the main window with every radio state (null = disconnected).</summary>
     public void OnRadioState(RadioState? state)
     {
@@ -128,11 +215,13 @@ public sealed partial class WaterfallViewModel : ObservableObject
         Mode = state.Mode;
         if (DialHz != state.ReceiveFrequencyHz)
         {
+            long before = DialHz;
             DialHz = state.ReceiveFrequencyHz;
             if (_source is PacedSimulatedIqSource sim) sim.Simulator.CenterHz = CenterHz;
+            if (Math.Abs(DialHz - before) > SampleRate) _processor.Reset(); // a new band: old smoothing/peaks mean nothing
             OnPropertyChanged(nameof(CenterHz));
             OnPropertyChanged(nameof(CurrentBand));
-            Changed?.Invoke(this, EventArgs.Empty);
+            FollowDial(); // raises Changed
         }
     }
 
@@ -166,6 +255,8 @@ public sealed partial class WaterfallViewModel : ObservableObject
         _source = source;
         _noiseEstimate = double.NaN;
         History.Clear();
+        _processor.Reset();
+        FollowDial();
         try
         {
             source.Start();
@@ -176,7 +267,7 @@ public sealed partial class WaterfallViewModel : ObservableObject
             return;
         }
         IsRunning = true;
-        SetStatus($"Showing {source.Name}. Click a signal to tune to it. While this runs, WSJT-X can't use the radio's audio.");
+        SetStatus($"Showing {source.Name}. Tap or click a signal to tune to it. While this runs, WSJT-X can't use the radio's audio.");
     }
 
     [RelayCommand]
@@ -205,10 +296,30 @@ public sealed partial class WaterfallViewModel : ObservableObject
         SetStatus(message, error);
     }
 
-    /// <summary>Tune to a clicked frequency, rounded to 10 Hz.</summary>
+    /// <summary>
+    /// A tap or click at <paramref name="hz"/>: with Snap on, move to the strongest signal within 300 Hz
+    /// (if there is one); then tune the dial there, rounded to 10 Hz — or, with "Click sets RIT" on, set
+    /// RIT to reach it (exactly, to the Hz) and leave the dial (and the transmit frequency) alone.
+    /// </summary>
     public async Task TuneToAsync(double hz)
     {
         if (!IsConnected) return;
+        if (SnapToSignal && History.Newest is { } line)
+        {
+            var axis = new SpectrumAxis(line.CenterHz, SampleRate, line.Db.Length);
+            if (SignalFinder.NearestSignal(line.Db, axis, hz) is { } found) hz = found;
+        }
+        if (ClickSetsRit)
+        {
+            int offset = (int)Math.Round(hz - DialHz);
+            if (Math.Abs(offset) > 999)
+            {
+                SetStatus($"That signal is {Math.Abs(offset) / 1000.0:0.0} kHz away; RIT reaches 999 Hz at most. Turn \"Click sets RIT\" off to tune to it.", error: true);
+                return;
+            }
+            if (await _host.SetRitAsync(offset)) SetStatus($"RIT set to {offset:+0;-0;0} Hz.");
+            return;
+        }
         long target = (long)Math.Round(hz / 10.0) * 10;
         if (target <= 0) return;
         await _host.TuneAsync(target);
@@ -264,6 +375,7 @@ public sealed partial class WaterfallViewModel : ObservableObject
     internal void AddLine(float[] line, int generation)
     {
         if (generation != _generation) return;
+        line = _processor.Process(line);
         History.Add(line, CenterHz);
         if (AutoLevels)
         {

@@ -10,7 +10,7 @@ namespace QmxRigControl.Dsp;
 public sealed class WaterfallRaster
 {
     private long _drawnVersion = -1;
-    private long _drawnCenterHz;
+    private double _drawnLow = double.NaN, _drawnHigh = double.NaN;
     private object? _drawnPalette;
     private double _drawnFloor, _drawnRange;
 
@@ -27,49 +27,51 @@ public sealed class WaterfallRaster
     public int Height { get; }
     public uint[] Pixels { get; }
 
-    /// <summary>Bring the picture up to date. Returns true if any pixel changed.</summary>
-    /// <param name="centerHz">The I/Q centre now (the picture is drawn relative to this).</param>
-    /// <param name="hzPerBin">Width of one spectrum bin, Hz.</param>
-    public bool Update(WaterfallHistory history, long centerHz, double hzPerBin, WaterfallPalette palette)
+    /// <summary>Bring the picture up to date for the view <paramref name="viewLowHz"/>…<paramref name="viewHighHz"/>
+    /// (RF). Returns true if any pixel changed. A line covers its centre ± (bins × hzPerBin)/2.</summary>
+    public bool Update(WaterfallHistory history, double viewLowHz, double viewHighHz, double hzPerBin, WaterfallPalette palette)
     {
         bool restyled = !ReferenceEquals(palette, _drawnPalette) || palette.FloorDb != _drawnFloor || palette.RangeDb != _drawnRange;
+        bool moved = viewLowHz != _drawnLow || viewHighHz != _drawnHigh;
         long added = history.Version - _drawnVersion;
-        if (added == 0 && !restyled && centerHz == _drawnCenterHz) return false;
+        if (added == 0 && !restyled && !moved) return false;
 
-        bool incremental = !restyled && centerHz == _drawnCenterHz && _drawnVersion >= 0
+        bool incremental = !restyled && !moved && _drawnVersion >= 0
                            && added > 0 && added <= Math.Min(Height, history.Count);
         if (incremental)
         {
             int n = (int)added;
             Array.Copy(Pixels, 0, Pixels, n * Width, (Height - n) * Width);
-            for (int age = 0; age < n; age++) DrawRow(age, history[age], centerHz, hzPerBin, palette);
+            for (int age = 0; age < n; age++) DrawRow(age, history[age], viewLowHz, viewHighHz, hzPerBin, palette);
         }
         else
         {
             int rows = Math.Min(Height, history.Count);
-            for (int age = 0; age < rows; age++) DrawRow(age, history[age], centerHz, hzPerBin, palette);
+            for (int age = 0; age < rows; age++) DrawRow(age, history[age], viewLowHz, viewHighHz, hzPerBin, palette);
             Array.Fill(Pixels, 0xFF000000, rows * Width, (Height - rows) * Width);
         }
         _drawnVersion = history.Version;
-        _drawnCenterHz = centerHz;
+        _drawnLow = viewLowHz;
+        _drawnHigh = viewHighHz;
         _drawnPalette = palette;
         _drawnFloor = palette.FloorDb;
         _drawnRange = palette.RangeDb;
         return true;
     }
 
-    private void DrawRow(int row, WaterfallHistory.Line line, long centerHz, double hzPerBin, WaterfallPalette palette)
+    private void DrawRow(int row, WaterfallHistory.Line line, double viewLowHz, double viewHighHz, double hzPerBin, WaterfallPalette palette)
     {
         var db = line.Db;
         int bins = db.Length;
-        // A line captured at a higher centre sits further right now.
-        double shiftBins = (line.CenterHz - centerHz) / hzPerBin;
+        double lineLowHz = line.CenterHz - bins * hzPerBin / 2;
+        double hzPerPixel = (viewHighHz - viewLowHz) / Width;
+        double binsPerPixel = hzPerPixel / hzPerBin;
         int offset = row * Width;
-        double binsPerPixel = (double)bins / Width;
         for (int x = 0; x < Width; x++)
         {
-            // Peak of the bins under this pixel, so narrow CW signals don't vanish when shrunk.
-            double from = x * binsPerPixel - shiftBins;
+            // Peak of the bins under this pixel, so narrow CW signals don't vanish when shrunk;
+            // when zoomed in (less than a bin per pixel) this is the bin under the pixel.
+            double from = (viewLowHz + x * hzPerPixel - lineLowHz) / hzPerBin;
             int b0 = (int)Math.Floor(from);
             int b1 = Math.Max(b0 + 1, (int)Math.Floor(from + binsPerPixel));
             if (b1 <= 0 || b0 >= bins) { Pixels[offset + x] = 0xFF000000; continue; }

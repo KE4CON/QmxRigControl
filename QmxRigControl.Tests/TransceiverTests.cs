@@ -70,6 +70,21 @@ public class TransceiverTests
         Assert.Contains("Q90;", radio.Received);
     }
 
+    [Theory]
+    [InlineData(150, 150)]
+    [InlineData(-420, -420)]
+    [InlineData(0, 0)]
+    public async Task RitOffsetClearsThenSets(int hz, int expected)
+    {
+        var (rig, radio) = await Connect(RadioFamily.Qmx);
+        radio.RitHz = 300; // left over from before: must not add up
+        await rig.SetRitOffsetAsync(hz);
+        Assert.Equal(expected, radio.RitHz);
+        Assert.True(radio.RitOn);
+        Assert.Equal(expected, rig.State.RitOffsetHz);
+        await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => rig.SetRitOffsetAsync(1_000));
+    }
+
     [Fact]
     public async Task QdxRefusesCwBeforeSending()
     {

@@ -29,6 +29,8 @@ public class WaterfallViewModelTests
         public List<bool> IqCalls = new();
         public List<long> Tunes = new();
         public Task<bool> TuneAsync(long hz) { Tunes.Add(hz); return Task.FromResult(true); }
+        public List<int> Rits = new();
+        public Task<bool> SetRitAsync(int hz) { Rits.Add(hz); return Task.FromResult(true); }
         public Task<bool> SetIqModeAsync(bool on) { IqCalls.Add(on); return Task.FromResult(AcceptIq); }
         public string? AskedFor;
         public IIqSource? CreateIqSource(string input, out string? whyNot) { AskedFor = input; whyNot = Source == null ? "no audio" : null; return Source; }
@@ -40,7 +42,7 @@ public class WaterfallViewModelTests
     private static (WaterfallViewModel, FakeHost, AppSettings) New()
     {
         var host = new FakeHost();
-        var settings = new AppSettings();
+        var settings = new AppSettings { WaterfallSnap = false };
         var vm = new WaterfallViewModel(host, settings, new ImmediateUiDispatcher());
         vm.OnRadioState(Rig);
         return (vm, host, settings);
@@ -123,6 +125,70 @@ public class WaterfallViewModelTests
         Assert.Equal("QMX Transceiver", host.AskedFor);
         vm.SelectedAudioInput = WaterfallViewModel.AutomaticInput;
         Assert.Equal("", settings.IqAudioDevice);
+    }
+
+    [Fact]
+    public void ZoomKeepsTheSpotUnderTheFingerAndStaysInsideTheSignal()
+    {
+        var (vm, _, settings) = New();
+        Assert.Equal(48_000, vm.SpanHz);
+        Assert.Equal(7_030_000, vm.ViewCenterHz);
+        vm.Zoom(+1, aroundHz: 7_040_000);
+        Assert.Equal(24_000, vm.SpanHz);
+        Assert.Equal(7_035_000, vm.ViewCenterHz);       // 7.040 stayed at the same place on screen
+        Assert.Equal(24_000, settings.WaterfallSpanHz);
+        for (int i = 0; i < 10; i++) vm.PanRightCommand.Execute(null);
+        Assert.Equal(7_054_000, vm.ViewHighHz);         // clamped at the top of the I/Q signal
+        for (int i = 0; i < 10; i++) vm.ZoomInCommand.Execute(null);
+        Assert.Equal(2_000, vm.SpanHz);
+        vm.CenterOnDialCommand.Execute(null);
+        Assert.Equal(7_030_000, vm.ViewCenterHz);
+        for (int i = 0; i < 10; i++) vm.ZoomOutCommand.Execute(null);
+        Assert.Equal(48_000, vm.SpanHz);
+    }
+
+    [Fact]
+    public void PictureHoldsStillWhileTuningUntilTheDialNearsAnEdge()
+    {
+        var (vm, _, _) = New();
+        vm.Zoom(+2); // 12 kHz wide, around 7.030
+        vm.OnRadioState(Rig with { VfoAHz = 7_032_000 });
+        Assert.Equal(7_030_000, vm.ViewCenterHz);        // still; the marker moved
+        vm.OnRadioState(Rig with { VfoAHz = 7_035_500 }); // within 10 % of the top edge
+        Assert.Equal(7_035_500, vm.ViewCenterHz);
+        vm.HoldStill = false;
+        vm.OnRadioState(Rig with { VfoAHz = 7_036_000 });
+        Assert.Equal(7_036_000, vm.ViewCenterHz);
+    }
+
+    [Fact]
+    public async Task TapSetsRitWhenAskedAndRefusesTooFar()
+    {
+        var (vm, host, _) = New();
+        vm.ToggleClickSetsRitCommand.Execute(null);
+        await vm.TuneToAsync(7_030_437.4);
+        Assert.Equal([437], host.Rits);
+        Assert.Empty(host.Tunes);
+        await vm.TuneToAsync(7_032_000);
+        Assert.Single(host.Rits);
+        Assert.True(vm.StatusIsError);
+    }
+
+    [Fact]
+    public async Task SnapMovesATapOntoTheSignal()
+    {
+        var (vm, host, _) = New();
+        vm.SnapToSignal = true;
+        await vm.StartCommand.ExecuteAsync(null);
+        var src = new SimulatedIqSource(seed: 9) { CenterHz = 7_030_000, NoiseDb = -110 };
+        src.Add(new SimulatedIqSource.Carrier(7_031_200, -40));
+        var buf = new float[WaterfallViewModel.FftSize * 2 * 2];
+        src.Read(buf);
+        host.Source!.Push(buf);
+        await vm.TuneToAsync(7_031_050);
+        Assert.Equal([7_031_200], host.Tunes);
+        await vm.TuneToAsync(7_036_000); // nothing there: tune where tapped
+        Assert.Equal(7_036_000, host.Tunes[^1]);
     }
 
     [Fact]
