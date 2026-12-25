@@ -18,6 +18,7 @@ public sealed class SimulatedRadioTransport : ICatTransport
     {
         _family = family == RadioFamily.Unknown ? RadioFamily.Qmx : family;
         Mode = _family == RadioFamily.Qdx ? OperatingMode.Usb : OperatingMode.Cw;
+        if (_family == RadioFamily.Qdx) VfoAHz = 7_074_000; // a QDX lives on FT8
     }
 
     // Simulated radio state (public so tests can inspect and steer it).

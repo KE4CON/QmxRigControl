@@ -50,7 +50,16 @@ WSJT-X, N1MM) are one-way, best-effort additions and never a gate on saving a QS
 - Layer 2 — **RigModel**: `Transceiver` — the radio as properties, events and async commands; radio
   identification and capabilities; polling; the transmit gate. Consumes CatEngine only.
 - Layer 3 — **Services** (Phase 3+): logger, ADIF, lookups, settings, integrations. Consume RigModel only.
-- Layer 4 — **UI** (Phase 2+): Avalonia views and view-models. Never touches CatEngine.
+- Layer 4 — **UI**: Avalonia views and view-models. Never calls CatEngine; it gets a `Transceiver` only
+  from `RigModel.TransceiverFactory`. It may use CatEngine's plain data enums (`OperatingMode`,
+  `RadioFamily`) — types, not protocol.
+- Every radio command from the UI goes through `MainWindowViewModel.RunAsync`, which shows failures in
+  the status line (P6). Radio events are marshalled with `IUiDispatcher` (tests use the immediate one).
+- Latched buttons (band, mode, split, RIT, TX lock, PTT) are `Button` + `Classes.on`, never `ToggleButton`
+  (STACK-DOTNET's ToggleButton rules). No CheckBox anywhere.
+- Look: IcomRigControl's Theme* resource keys with its default "Soft raised · Light · Amber" values, fixed
+  in App.axaml. Its ThemeManager is deliberately NOT copied (standard 1.4.0: shared code becomes a
+  standard template, never copied between projects) — see the findings ledger.
 
 ## CAT protocol notes (sources: QMX CAT manual 1_04_003; QDX operating manual 1_08 §4.10)
 - Every command ends with `;`. Never send CR or LF: a CR switches the radio's port to terminal mode.
@@ -62,9 +71,11 @@ WSJT-X, N1MM) are one-way, best-effort additions and never a gate on saving a QS
 - The QMX menu manager (`MM`/`ML`) writes to EEPROM — Phase 5, behind its own guarded path (P8).
 
 ## Feature Phases — Status
-- **Phase 1 — CAT engine + rig model + simulated radio.** IN PROGRESS (PR open). 52 tests.
-- **Phase 2 — Main window** (frequency A/B, bands, mode, split, RIT, PTT/Tune, AF/RF gain, meters,
-  QMX LCD mirror, demo mode). NOT STARTED.
+- **Phase 1 — CAT engine + rig model + simulated radio.** COMPLETE 2026-12-13 (PR #1, 52 tests).
+- **Phase 2 — Main window** (frequency A/B, tuning, bands with per-band memory, mode, split, RIT,
+  TX lock + PTT, AF/RF gain, keyer speed, meters, QMX LCD mirror, CW decoder text, Demo QMX / Demo QDX,
+  settings). IN PROGRESS (PR open), 81 tests. Not COMPLETE until the user guide exists (docs pipeline ☐).
+  Tune (carrier) is left out until how the QMX does it over CAT is confirmed.
 - **Phase 3 — Logger** (SQLite log of record, ADIF import/export, rig-filled frequency/mode, callsign
   lookup, WSJT-X UDP logging). NOT STARTED.
 - **Phase 4 — QMX CW** (keyboard/macro sending via KY, keyer speed, decoder window via TB). NOT STARTED.
@@ -84,6 +95,9 @@ Nothing yet.
 - Whether a QDX answers `AG;` in the QMX's `0nnn` quarter-dB form or in plain dB (its manual's example is a set).
 - Whether every set command really is silent on success on both radios (the ID-after-set confirm relies on it).
 - Whether any QMX/QDX CAT reply is affected by the "TS-480 compatibility" menu option other than KY.
+- What the radio answers to FA/FB outside the bands it covers (assumed `?;`, shown in the status line).
+- The S-meter bar's full scale (100 dB) and the meter poll rate (250 ms) on a real radio's CAT port.
+- BU/BD band stepping order on a real QMX (follows the radio's own band configuration).
 
 ## Decision Records
 - **A (2026-12-13, Jim) — a separate sibling app, not part of IcomRigControl.** IcomRigControl's scope is
@@ -91,4 +105,6 @@ Nothing yet.
 
 ## Packages (P15 — list before adding)
 - System.IO.Ports 10.0.9 (CatEngine — serial port).
+- Avalonia, Avalonia.Desktop, Avalonia.Themes.Fluent, Avalonia.Fonts.Inter 12.1.0 (UI).
+- CommunityToolkit.Mvvm 8.4.1 (UI view-models).
 - xunit 2.9.3, xunit.runner.visualstudio 3.1.4, Microsoft.NET.Test.Sdk 17.14.1, coverlet.collector 6.0.4 (tests).

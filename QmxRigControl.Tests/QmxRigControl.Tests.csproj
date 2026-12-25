@@ -17,5 +17,7 @@
   <ItemGroup>
     <ProjectReference Include="..\QmxRigControl.CatEngine\QmxRigControl.CatEngine.csproj" />
     <ProjectReference Include="..\QmxRigControl.RigModel\QmxRigControl.RigModel.csproj" />
+    <ProjectReference Include="..\QmxRigControl.Services\QmxRigControl.Services.csproj" />
+    <ProjectReference Include="..\QmxRigControl.UI\QmxRigControl.UI.csproj" />
   </ItemGroup>
 </Project>
