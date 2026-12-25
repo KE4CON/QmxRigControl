@@ -55,6 +55,21 @@ public class TransceiverTests
         Assert.Equal(14_060_000, rig.State.VfoAHz);
     }
 
+    [Theory]
+    [InlineData(RadioFamily.Qmx)]
+    [InlineData(RadioFamily.Qdx)]
+    public async Task IqModeTurnsOnAndOffOnBothRadios(RadioFamily family)
+    {
+        var (rig, radio) = await Connect(family);
+        await rig.SetIqModeAsync(true);
+        Assert.True(radio.IqMode);
+        Assert.True(rig.State.IqMode);
+        Assert.Contains("Q91;", radio.Received);
+        await rig.SetIqModeAsync(false);
+        Assert.False(radio.IqMode);
+        Assert.Contains("Q90;", radio.Received);
+    }
+
     [Fact]
     public async Task QdxRefusesCwBeforeSending()
     {

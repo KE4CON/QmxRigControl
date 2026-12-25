@@ -42,6 +42,7 @@ public static class CatCommandBuilder
         Encode(CatCommands.TransmitState + (transmit ? "1" : "0"));
 
     public static byte[] SetSplit(bool on) => Encode(CatCommands.Split + (on ? "1" : "0"));
+    public static byte[] SetIqMode(bool on) => Encode(CatCommands.IqMode + (on ? "1" : "0"));
 
     public static byte[] SetRit(bool on) => Encode(CatCommands.RitOn + (on ? "1" : "0"));
 

@@ -3,6 +3,7 @@ using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using QmxRigControl.CatEngine;
+using QmxRigControl.Dsp;
 using QmxRigControl.RigModel;
 using QmxRigControl.Services;
 
@@ -14,7 +15,7 @@ namespace QmxRigControl.UI.ViewModels;
 /// Every radio command goes through <see cref="RunAsync"/>, which shows failures in the status line
 /// instead of throwing into the UI (P6).
 /// </summary>
-public sealed partial class MainWindowViewModel : ObservableObject
+public sealed partial class MainWindowViewModel : ObservableObject, IWaterfallHost
 {
     public static readonly int[] TuneSteps = [10, 100, 1_000, 10_000];
     private const int MaxCwLogLength = 2_000;
@@ -45,6 +46,49 @@ public sealed partial class MainWindowViewModel : ObservableObject
             Bands.Add(new BandButtonViewModel(band, SelectBandCommand));
         RefreshPorts();
         SelectedPort = _settings.SerialPort is { } p && Ports.Contains(p) ? p : Ports.FirstOrDefault();
+        Waterfall = new WaterfallViewModel(this, _settings, ui);
+    }
+
+    // ---------------- Waterfall ----------------
+
+    public WaterfallViewModel Waterfall { get; }
+
+    /// <summary>The window listens for this and shows (or brings forward) the waterfall window.</summary>
+    public event EventHandler? OpenWaterfallRequested;
+
+    [RelayCommand]
+    private void OpenWaterfall()
+    {
+        Waterfall.OnRadioState(_rig?.State);
+        OpenWaterfallRequested?.Invoke(this, EventArgs.Empty);
+    }
+
+    async Task<bool> IWaterfallHost.TuneAsync(long hz)
+    {
+        bool ok = false;
+        await RunAsync(async r => { await r.SetFrequencyAsync(hz, r.State.ReceiveOnVfoB); ok = true; });
+        return ok;
+    }
+
+    async Task<bool> IWaterfallHost.SetIqModeAsync(bool on)
+    {
+        bool ok = false;
+        await RunAsync(async r => { await r.SetIqModeAsync(on); ok = true; });
+        return ok;
+    }
+
+    IIqSource? IWaterfallHost.CreateIqSource(out string? whyNot)
+    {
+        whyNot = null;
+        if (_rig == null)
+        {
+            whyNot = "Connect the radio (or start a demo) first.";
+            return null;
+        }
+        if (IsDemo) return new PacedSimulatedIqSource(SimulatedIqSource.DemoScene());
+        // Real capture from the radio's USB sound card needs an audio library (CLAUDE.md, Phase 3A).
+        whyNot = "Showing a real radio's waterfall isn't built yet: capturing its USB audio comes next. The demo radios show how it works.";
+        return null;
     }
 
     /// <summary>The settings object every window shares (load once, then modify — STACK-DOTNET).</summary>
@@ -128,6 +172,8 @@ public sealed partial class MainWindowViewModel : ObservableObject
     {
         var rig = _rig;
         if (rig == null) return;
+        // Turn I/Q mode off while the radio can still hear us, so its audio works for WSJT-X again.
+        if (Waterfall.IsRunning) await Waterfall.StopCaptureAsync(turnOffIqMode: true, "Radio disconnected; the waterfall stopped.");
         _rig = null;
         rig.StateChanged -= OnStateChanged;
         rig.CwDecoded -= OnCwDecoded;
@@ -141,6 +187,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         await rig.DisposeAsync();
         IsConnected = false;
         Logbook?.OnRadioState(null);
+        Waterfall.OnRadioState(null);
         IsDemo = false;
         TransmitUnlocked = false;
         Transmitting = false;
@@ -391,6 +438,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
             PowerText = s.PowerWatts is { } pwv ? $"{pwv:0.0} W" : "";
             LcdText = s.LcdText ?? "";
             Logbook?.OnRadioState(s);
+            Waterfall.OnRadioState(s);
         }
         finally
         {

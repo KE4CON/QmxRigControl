@@ -19,5 +19,6 @@
     <ProjectReference Include="..\QmxRigControl.RigModel\QmxRigControl.RigModel.csproj" />
     <ProjectReference Include="..\QmxRigControl.Services\QmxRigControl.Services.csproj" />
     <ProjectReference Include="..\QmxRigControl.UI\QmxRigControl.UI.csproj" />
+    <ProjectReference Include="..\QmxRigControl.Dsp\QmxRigControl.Dsp.csproj" />
   </ItemGroup>
 </Project>

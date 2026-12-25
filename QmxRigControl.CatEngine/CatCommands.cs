@@ -20,6 +20,9 @@ public static class CatCommands
     public const string ReceiveVfo = "FR";
     public const string TransmitVfo = "FT";
     public const string Split = "SP";
+    /// <summary>I/Q mode, QMX and QDX: "Q91;" on, "Q90;" off, "Q9;" asks. Session only (not EEPROM).
+    /// Raw I and Q go to the USB sound card. The exact set syntax is UNVERIFIED on hardware (CLAUDE.md).</summary>
+    public const string IqMode = "Q9";
     /// <summary>QMX only.</summary>
     public const string BandNumber = "BN";
     /// <summary>QMX only, set-only.</summary>

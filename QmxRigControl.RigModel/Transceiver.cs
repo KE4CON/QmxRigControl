@@ -200,6 +200,14 @@ public sealed class Transceiver : IAsyncDisposable
         Publish(_state with { Split = on });
     }
 
+    /// <summary>Turn the radio's I/Q mode on or off (CAT Q9). While it is on the USB audio carries raw I/Q
+    /// for the waterfall instead of demodulated audio, so WSJT-X and similar programs can't use it.</summary>
+    public async Task SetIqModeAsync(bool on, CancellationToken ct = default)
+    {
+        await SendAsync(CatCommandBuilder.SetIqMode(on), ct);
+        Publish(_state with { IqMode = on });
+    }
+
     public async Task SetRitAsync(bool on, CancellationToken ct = default)
     {
         await SendAsync(CatCommandBuilder.SetRit(on), ct);

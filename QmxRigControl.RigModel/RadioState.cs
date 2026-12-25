@@ -10,6 +10,8 @@ public sealed record RadioState
     public OperatingMode Mode { get; init; }
     public bool Transmitting { get; init; }
     public bool Split { get; init; }
+    /// <summary>I/Q mode as this program last set it (the radio starts each session with it off).</summary>
+    public bool IqMode { get; init; }
     public bool RitOn { get; init; }
     public int RitOffsetHz { get; init; }
     public bool ReceiveOnVfoB { get; init; }

@@ -24,4 +24,26 @@ public sealed class AppSettings
 
     /// <summary>WSJT-X UDP Server port (WSJT-X Settings → Reporting).</summary>
     public int WsjtxPort { get; set; } = 2237;
+
+    // ---------------- Waterfall ----------------
+
+    /// <summary>Waterfall colours: "Classic", "Amber" or "Grey".</summary>
+    public string WaterfallPalette { get; set; } = "Classic";
+
+    /// <summary>Darkest colour at this level (dBFS), when automatic levels are off.</summary>
+    public double WaterfallFloorDb { get; set; } = -110;
+
+    /// <summary>dB from darkest to brightest colour ("contrast": smaller is punchier).</summary>
+    public double WaterfallRangeDb { get; set; } = 60;
+
+    /// <summary>Follow the noise floor automatically.</summary>
+    public bool WaterfallAutoLevels { get; set; } = true;
+
+    /// <summary>Swap the I and Q channels (mirrors the spectrum). Which way the radio sends them is
+    /// UNVERIFIED, so this is a setting rather than a constant.</summary>
+    public bool WaterfallSwapIq { get; set; }
+
+    /// <summary>RF frequency of the middle of the I/Q signal, minus the dial frequency. UNVERIFIED on a real
+    /// radio; 0 until measured.</summary>
+    public int IqCenterOffsetHz { get; set; }
 }
