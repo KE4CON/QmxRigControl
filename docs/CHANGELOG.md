@@ -8,6 +8,13 @@ notes the pull request (PR) it landed in, so it can always be traced back in the
 
 ## 2026-12-25
 
+### Build plan: the Tab5 ideas (PR #6)
+
+Jim picked the Tab5 QMX panadapter ideas to build, apart from the ones the list suggested leaving out.
+CLAUDE.md now lists the order: the live waterfall and its extras, transmit protection, callsign lookup,
+logbook extras, CW, the settings editor, spots and propagation, portable operating, radio and sound
+features, and built-in RTTY/Olivia. Every new window is to work on a 10.1" Raspberry Pi touchscreen.
+
 ### Plan: the live waterfall comes right after the logger (PR #4)
 
 Jim chose to build a live waterfall with click-to-tune straight after the logger, ahead of CW sending and
