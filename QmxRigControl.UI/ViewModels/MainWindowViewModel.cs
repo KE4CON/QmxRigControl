@@ -48,7 +48,10 @@ public sealed partial class MainWindowViewModel : ObservableObject, IWaterfallHo
         RefreshPorts();
         SelectedPort = _settings.SerialPort is { } p && Ports.Contains(p) ? p : Ports.FirstOrDefault();
         Waterfall = new WaterfallViewModel(this, _settings, ui);
+        _guard = new TransmitGuard(_settings);
     }
+
+    private readonly TransmitGuard _guard;
 
     // ---------------- Waterfall ----------------
 
@@ -410,9 +413,38 @@ public sealed partial class MainWindowViewModel : ObservableObject, IWaterfallHo
     public string TransmitLockText => TransmitUnlocked ? "TX unlocked — click to lock" : "TX locked — click to unlock";
     public string PttText => Transmitting ? "TRANSMITTING — click to stop" : "PTT";
 
+    // High-SWR stop (Phase 3B): latched until the operator clears it.
+    [ObservableProperty] private bool _swrStopped;
+    [ObservableProperty] private string _swrStopText = "";
+
+    [RelayCommand]
+    private void ClearSwrStop()
+    {
+        _guard.ClearSwrTrip();
+        SwrStopped = false;
+        SwrStopText = "";
+        SetStatus("SWR stop cleared. Transmit is still locked; unlock it when you're ready.");
+    }
+
+    private async Task StopForHighSwrAsync()
+    {
+        bool first = !SwrStopped;
+        SwrStopped = true;
+        SwrStopText = $"Stopped: SWR {_guard.TrippedSwr:0.0}:1 (limit {_guard.SwrCutoff:0.0}:1). Check the antenna, then clear.";
+        TransmitUnlocked = false;
+        if (_rig != null) _rig.TransmitAllowed = false;
+        await RunAsync(r => r.SetTransmitAsync(false));
+        if (first) SetStatus($"High SWR ({_guard.TrippedSwr:0.0}:1): transmit stopped and locked. Check the antenna and feed line, then press Clear SWR stop.", error: true);
+    }
+
     [RelayCommand]
     private Task ToggleTransmitLockAsync()
     {
+        if (!TransmitUnlocked && SwrStopped)
+        {
+            SetStatus("Transmit stays locked after a high-SWR stop. Check the antenna, then press Clear SWR stop.", error: true);
+            return Task.CompletedTask;
+        }
         TransmitUnlocked = !TransmitUnlocked;
         if (_rig != null) _rig.TransmitAllowed = TransmitUnlocked;
         // Locking while keyed unkeys at once.
@@ -425,6 +457,11 @@ public sealed partial class MainWindowViewModel : ObservableObject, IWaterfallHo
         if (!Transmitting && !TransmitUnlocked)
         {
             SetStatus("Transmit is locked. Unlock it first.", error: true);
+            return Task.CompletedTask;
+        }
+        if (!Transmitting && _rig != null && _guard.CheckBeforeTransmit(_rig.State) is { } why)
+        {
+            SetStatus(why, error: true);
             return Task.CompletedTask;
         }
         return RunAsync(r => r.SetTransmitAsync(!r.State.Transmitting));
@@ -479,6 +516,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IWaterfallHo
             LcdText = s.LcdText ?? "";
             Logbook?.OnRadioState(s);
             Waterfall.OnRadioState(s);
+            if (_guard.Observe(s)) _ = StopForHighSwrAsync();
         }
         finally
         {

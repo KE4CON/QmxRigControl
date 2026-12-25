@@ -97,6 +97,16 @@
                             Content="{Binding TransmitLockText}" Command="{Binding ToggleTransmitLockCommand}"/>
                     <Button Classes="ptt" Classes.on="{Binding Transmitting}" HorizontalAlignment="Stretch" Height="56"
                             Content="{Binding PttText}" Command="{Binding TogglePttCommand}"/>
+                    <Border IsVisible="{Binding SwrStopped}" Background="{DynamicResource ThemeDangerPanel}"
+                            CornerRadius="4" Padding="8,6">
+                        <StackPanel Spacing="6">
+                            <TextBlock Text="{Binding SwrStopText}" TextWrapping="Wrap" FontWeight="Bold"
+                                       Foreground="{DynamicResource ThemeText}"/>
+                            <Button Classes="tool" Content="Clear SWR stop" HorizontalAlignment="Stretch"
+                                    Command="{Binding ClearSwrStopCommand}"
+                                    ToolTip.Tip="You've checked the antenna; allow transmit to be unlocked again"/>
+                        </StackPanel>
+                    </Border>
                 </StackPanel>
             </Grid>
         </Border>
