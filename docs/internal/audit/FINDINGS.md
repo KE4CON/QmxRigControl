@@ -38,6 +38,9 @@ Reviewed 5d5f644c2f against Engineering-Standards 6dca62e482 (Full). Confirmed t
 
 ## Candidates for the standard
 
+- ☐ ADIF read/write and the WSJT-X UDP "Logged ADIF" reader as standard templates — evidence: QmxRigControl
+  Phase 3 (2026-12-25) wrote them fresh rather than copy IcomRigControl's — general because: every KE4CON
+  radio app logs contacts.
 - ☐ IcomRigControl's ThemeManager (Theme* keys, 11 styles, light/dark, accents) as a standard template, so
   sibling apps share one look without copying code — evidence: QmxRigControl Phase 2 (2026-12-13) had to
   freeze the default palette instead of copying it — general because: every KE4CON Avalonia app wants it.
@@ -45,6 +48,24 @@ Reviewed 5d5f644c2f against Engineering-Standards 6dca62e482 (Full). Confirmed t
 ---
 
 ## Sessions
+
+### 2026-12-25 — Phase 3 logger checks (Claude, Linux container)
+Scope: unit and integration tests (116), the Logbook window rendered off-screen and looked at. Not covered:
+a running WSJT-X or JTDX, a real radio, Windows/macOS desktops (CI builds and tests there only), the P17
+operator acceptance check (needs a person at each platform).
+- ☑ UDP port already taken (GridTracker/JTAlert often hold 2237) is explained in plain words, not thrown.
+  Test: `LoggerViewModelTests.WsjtxPortInUseExplainsItself`, `WsjtxListenerTests.PortInUseIsReported`.
+- ☑ A failed save leaves the entry on screen so nothing typed is lost (P17). Tests:
+  `RefusesBadCallAndKeepsEntry`, `RefusesBadFrequencyAndKeepsEntry`.
+- ☑ Search text containing `%` or `_` matched everything (SQL LIKE wildcards) — escaped. Test:
+  `LogStoreTests.LikeWildcardsInSearchAreLiteral`.
+- ☑ CI (Linux, PR #5) failed `TransceiverTests.RadioErrorReplySurfacesAsCatException`: the simulated radio
+  raised each write's reply on its own `Task.Run`, so an `ID020;` could overtake the `?;` before it — a
+  real port never reorders bytes. Fixed: replies are chained in write order. Test:
+  `TransceiverTests.SimulatedRadioNeverReordersReplies` (the race is rare; the new test did not fail on the
+  old code locally in one run, so the CI failure is the evidence).
+- ☐ P17 acceptance check (log, repeat, recover from a missing radio and a busy WSJT-X port) with an operator
+  on Windows, macOS and Linux — not yet run.
 
 ### 2026-12-13 — Phase 2 window check (Claude, Linux container, Avalonia headless renderer)
 Scope: the main window rendered off-screen in three states (not connected, Demo QMX, Demo QDX) and

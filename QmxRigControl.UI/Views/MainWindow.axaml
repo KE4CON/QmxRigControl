@@ -26,7 +26,7 @@
 
         <!-- Row 1: connection bar -->
         <Border Grid.Row="1" Classes="panel" Margin="0,0,0,10">
-            <Grid ColumnDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,*,Auto">
+            <Grid ColumnDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,*,Auto,Auto">
                 <TextBlock Grid.Column="0" Text="Port" VerticalAlignment="Center" Margin="0,0,8,0"
                            Foreground="{DynamicResource ThemeSubtext}"/>
                 <ComboBox Grid.Column="1" ItemsSource="{Binding Ports}" SelectedItem="{Binding SelectedPort}"
@@ -44,6 +44,9 @@
                         Command="{Binding DemoQdxCommand}"/>
                 <TextBlock Grid.Column="7" Text="{Binding RadioDescription}" VerticalAlignment="Center"
                            FontWeight="Bold" Foreground="{DynamicResource ThemeText}"/>
+                <Button Grid.Column="8" Classes="tool" Content="Logbook" Margin="14,0,0,0"
+                        Command="{Binding OpenLogbookCommand}" HotKey="Ctrl+L"
+                        ToolTip.Tip="Open the logbook (Ctrl+L)"/>
             </Grid>
         </Border>
 

@@ -18,7 +18,21 @@ worked-before marks, a high-SWR transmit cutoff and a band-edge check. No change
 
 - Sync 1.4.0 to 1.5.0. Align Codex and Claude with the Full tier. Record review gaps and the proposed recovery exercise in the findings ledger. No runtime changes.
 
-## 2026-12-13
+## 2026-12-25
+
+### Phase 3: the logbook (PR #5)
+
+A Logbook window (the Logbook button, or Ctrl+L). Type the callsign, reports, name, grid, state and notes
+in the same order as IcomRigControl's logger, and press Enter or Log QSO. Frequency and mode come from the
+radio (the transmit frequency when split is on); type over them to log something else, or press From radio
+to follow the radio again. It works with no radio connected too. As you type a call it says whether you have
+worked it before. Esc clears the entry; Undo last takes back the contact you just logged.
+
+Every contact is written twice: first to an ADIF journal file (plain text any logger can read) in
+Documents/QmxRigControl/Logs, then to the log database in your settings folder, which keeps a daily copy.
+Export ADIF writes the whole log; Import ADIF… adds a file's contacts and skips any already in the log, so
+importing twice is harmless. Turn on WSJT-X and every contact you log in WSJT-X lands here too.
+
 
 ### Phase 2: the main window (PR #2)
 

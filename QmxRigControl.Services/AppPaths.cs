@@ -15,4 +15,22 @@ public static class AppPaths
         FolderName);
 
     public static string SettingsFile => Path.Combine(SettingsFolder, SettingsFileName);
+
+    /// <summary>The log database (decision C): beside the settings, never in Documents, because a
+    /// cloud-synced folder can copy a SQLite file half-written.</summary>
+    public static string LogDatabaseFile => Path.Combine(SettingsFolder, "log", "qmxrigcontrol-log.sqlite");
+
+    /// <summary>Where people look for files: the ADIF journal and exports. Documents/QmxRigControl/Logs,
+    /// or the settings folder when the system has no Documents folder (.NET returns "" for it on some
+    /// Linux systems — standard 1.4.0).</summary>
+    public static string LogFilesFolder
+    {
+        get
+        {
+            string docs = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
+            return string.IsNullOrEmpty(docs)
+                ? Path.Combine(SettingsFolder, "Logs")
+                : Path.Combine(docs, FolderName, "Logs");
+        }
+    }
 }

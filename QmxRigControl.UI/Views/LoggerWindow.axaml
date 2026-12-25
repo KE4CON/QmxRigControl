@@ -1,0 +1,135 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:QmxRigControl.UI.ViewModels"
+        x:Class="QmxRigControl.UI.Views.LoggerWindow"
+        x:DataType="vm:LoggerViewModel"
+        Title="QmxRigControl — Logbook"
+        Width="1000" Height="700" MinWidth="720" MinHeight="480"
+        Background="{DynamicResource ThemeBg}">
+
+    <Window.KeyBindings>
+        <KeyBinding Gesture="Escape" Command="{Binding ClearEntryCommand}"/>
+    </Window.KeyBindings>
+
+    <Grid RowDefinitions="Auto,Auto,*,Auto" Margin="12">
+
+        <!-- Row 0: new contact. Same field order as IcomRigControl's QSO Logger. -->
+        <Border Grid.Row="0" Classes="panel" Margin="0,0,0,10">
+            <StackPanel Spacing="8">
+                <TextBlock Classes="heading" Text="NEW CONTACT"/>
+                <WrapPanel>
+                    <TextBox Name="CallsignBox" Text="{Binding Callsign}" Width="140" PlaceholderText="Callsign"
+                             Margin="0,0,6,6" FontWeight="Bold">
+                        <TextBox.KeyBindings><KeyBinding Gesture="Enter" Command="{Binding LogQsoCommand}"/></TextBox.KeyBindings>
+                    </TextBox>
+                    <TextBox Text="{Binding RstSent}" Width="70" PlaceholderText="RST Sent" Margin="0,0,6,6">
+                        <TextBox.KeyBindings><KeyBinding Gesture="Enter" Command="{Binding LogQsoCommand}"/></TextBox.KeyBindings>
+                    </TextBox>
+                    <TextBox Text="{Binding RstReceived}" Width="70" PlaceholderText="RST Rcvd" Margin="0,0,6,6">
+                        <TextBox.KeyBindings><KeyBinding Gesture="Enter" Command="{Binding LogQsoCommand}"/></TextBox.KeyBindings>
+                    </TextBox>
+                    <TextBox Text="{Binding Name}" Width="150" PlaceholderText="Name" Margin="0,0,6,6">
+                        <TextBox.KeyBindings><KeyBinding Gesture="Enter" Command="{Binding LogQsoCommand}"/></TextBox.KeyBindings>
+                    </TextBox>
+                    <TextBox Text="{Binding Grid}" Width="90" PlaceholderText="Grid" Margin="0,0,6,6">
+                        <TextBox.KeyBindings><KeyBinding Gesture="Enter" Command="{Binding LogQsoCommand}"/></TextBox.KeyBindings>
+                    </TextBox>
+                    <TextBox Text="{Binding State}" Width="60" MaxLength="2" PlaceholderText="St" Margin="0,0,6,6"
+                            >
+                        <TextBox.KeyBindings><KeyBinding Gesture="Enter" Command="{Binding LogQsoCommand}"/></TextBox.KeyBindings>
+                    </TextBox>
+                </WrapPanel>
+                <TextBox Text="{Binding Notes}" PlaceholderText="Notes">
+                    <TextBox.KeyBindings><KeyBinding Gesture="Enter" Command="{Binding LogQsoCommand}"/></TextBox.KeyBindings>
+                </TextBox>
+                <WrapPanel>
+                    <TextBlock Text="MHz" VerticalAlignment="Center" Margin="0,0,6,6" Foreground="{DynamicResource ThemeSubtext}"/>
+                    <TextBox Text="{Binding FrequencyMHz}" Width="110" Margin="0,0,10,6" PlaceholderText="7.030"/>
+                    <TextBlock Text="Mode" VerticalAlignment="Center" Margin="0,0,6,6" Foreground="{DynamicResource ThemeSubtext}"/>
+                    <TextBox Text="{Binding Mode}" Width="70" Margin="0,0,6,6" PlaceholderText="CW"/>
+                    <TextBox Text="{Binding Submode}" Width="70" Margin="0,0,10,6" PlaceholderText="sub"/>
+                    <Button Classes="tool" Content="From radio" Command="{Binding UseRadioCommand}" Margin="0,0,10,6"
+                            ToolTip.Tip="Take frequency and mode from the radio again"/>
+                    <TextBlock Text="{Binding RadioSourceText}" VerticalAlignment="Center" Margin="0,0,0,6"
+                               Foreground="{DynamicResource ThemeSubtext}"/>
+                </WrapPanel>
+                <Grid ColumnDefinitions="Auto,Auto,Auto,*">
+                    <Button Grid.Column="0" Classes="tool on" Content="Log QSO" Command="{Binding LogQsoCommand}"
+                            ToolTip.Tip="Save this contact (Enter)" Padding="18,6"/>
+                    <Button Grid.Column="1" Classes="tool" Content="Clear" Command="{Binding ClearEntryCommand}" Margin="6,0,0,0"
+                            ToolTip.Tip="Clear the entry (Esc)"/>
+                    <Button Grid.Column="2" Classes="tool" Content="Undo last" Command="{Binding UndoLastCommand}" Margin="6,0,0,0"
+                            IsEnabled="{Binding CanUndo}" ToolTip.Tip="Take back the contact you just logged"/>
+                    <TextBlock Grid.Column="3" Text="{Binding WorkedBeforeText}" VerticalAlignment="Center" Margin="14,0,0,0"
+                               FontWeight="Bold" Foreground="{DynamicResource ThemeAccentText}"/>
+                </Grid>
+            </StackPanel>
+        </Border>
+
+        <!-- Row 1: log tools -->
+        <Border Grid.Row="1" Classes="panel" Margin="0,0,0,10">
+            <WrapPanel>
+                <TextBox Text="{Binding Search}" PlaceholderText="Search callsign" Width="160" Margin="0,0,10,0"/>
+                <Button Classes="tool" Content="Export ADIF" Command="{Binding ExportAdifCommand}" Margin="0,0,6,0"/>
+                <Button Classes="tool" Content="Import ADIF…" Command="{Binding ImportAdifCommand}" Margin="0,0,18,0"/>
+                <Button Classes="tool" Classes.on="{Binding WsjtxListening}" Content="{Binding WsjtxButtonText}"
+                        Command="{Binding ToggleWsjtxCommand}" Margin="0,0,6,0"/>
+                <TextBlock Text="port" VerticalAlignment="Center" Margin="4,0,6,0" Foreground="{DynamicResource ThemeSubtext}"/>
+                <TextBox Text="{Binding WsjtxPort}" Width="70" IsEnabled="{Binding !WsjtxListening}" Margin="0,0,18,0"/>
+                <TextBlock Text="My call" VerticalAlignment="Center" Margin="0,0,6,0" Foreground="{DynamicResource ThemeSubtext}"/>
+                <TextBox Text="{Binding MyCall}" Width="90" Margin="0,0,10,0"/>
+                <TextBlock Text="My grid" VerticalAlignment="Center" Margin="0,0,6,0" Foreground="{DynamicResource ThemeSubtext}"/>
+                <TextBox Text="{Binding MyGrid}" Width="80"/>
+            </WrapPanel>
+        </Border>
+
+        <!-- Row 2: the log -->
+        <Border Grid.Row="2" Classes="panel" Padding="0">
+            <Grid RowDefinitions="Auto,*">
+                <Grid ColumnDefinitions="140,110,60,90,80,90,*,70" Margin="8,6">
+                    <TextBlock Grid.Column="0" Text="Time (UTC)" FontWeight="Bold"/>
+                    <TextBlock Grid.Column="1" Text="Callsign" FontWeight="Bold"/>
+                    <TextBlock Grid.Column="2" Text="Band" FontWeight="Bold"/>
+                    <TextBlock Grid.Column="3" Text="Mode" FontWeight="Bold"/>
+                    <TextBlock Grid.Column="4" Text="RST S/R" FontWeight="Bold"/>
+                    <TextBlock Grid.Column="5" Text="MHz" FontWeight="Bold"/>
+                    <TextBlock Grid.Column="6" Text="Name" FontWeight="Bold"/>
+                    <TextBlock Grid.Column="7" Text="From" FontWeight="Bold"/>
+                </Grid>
+                <ScrollViewer Grid.Row="1">
+                    <ItemsControl ItemsSource="{Binding Recent}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:QsoRowViewModel">
+                                <Grid ColumnDefinitions="140,110,60,90,80,90,*,70" Margin="8,3">
+                                    <TextBlock Grid.Column="0" Text="{Binding Time}" FontFamily="{DynamicResource ThemeFreqFont}"/>
+                                    <TextBlock Grid.Column="1" Text="{Binding Callsign}" FontWeight="Bold"/>
+                                    <TextBlock Grid.Column="2" Text="{Binding Band}"/>
+                                    <TextBlock Grid.Column="3" Text="{Binding Mode}"/>
+                                    <TextBlock Grid.Column="4" Text="{Binding Rst}"/>
+                                    <TextBlock Grid.Column="5" Text="{Binding Frequency}" FontFamily="{DynamicResource ThemeFreqFont}"/>
+                                    <TextBlock Grid.Column="6" Text="{Binding Name}" TextTrimming="CharacterEllipsis"/>
+                                    <TextBlock Grid.Column="7" Text="{Binding Source}" Foreground="{DynamicResource ThemeSubtext}"/>
+                                </Grid>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+            </Grid>
+        </Border>
+
+        <!-- Row 3: status and where the log lives (P17: show what was selected) -->
+        <StackPanel Grid.Row="3" Margin="0,10,0,0" Spacing="4">
+            <Border Padding="10,6" CornerRadius="4" Background="{DynamicResource ThemePanel}" Classes.error="{Binding StatusIsError}"
+                    IsVisible="{Binding StatusText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                <Border.Styles>
+                    <Style Selector="Border.error"><Setter Property="Background" Value="{DynamicResource ThemeDangerPanel}"/></Style>
+                </Border.Styles>
+                <TextBlock Text="{Binding StatusText}" TextWrapping="Wrap"/>
+            </Border>
+            <TextBlock Foreground="{DynamicResource ThemeSubtext}" FontSize="11" TextWrapping="Wrap">
+                <Run Text="{Binding CountText}"/><Run Text=" · Log: "/><Run Text="{Binding DatabasePath}"/>
+                <Run Text=" · Journal (ADIF copy of every contact): "/><Run Text="{Binding JournalPath}"/>
+            </TextBlock>
+        </StackPanel>
+    </Grid>
+</Window>

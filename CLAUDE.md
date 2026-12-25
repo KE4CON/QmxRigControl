@@ -77,7 +77,11 @@ WSJT-X, N1MM) are one-way, best-effort additions and never a gate on saving a QS
   settings). IN PROGRESS (PR #2 merged 2026-12-25), 81 tests. Not COMPLETE until the user guide exists (docs pipeline ☐).
   Tune (carrier) is left out until how the QMX does it over CAT is confirmed.
 - **Phase 3 — Logger** (SQLite log of record, ADIF import/export, rig-filled frequency/mode, callsign
-  lookup, WSJT-X UDP logging). NOT STARTED.
+  lookup, WSJT-X UDP logging). IN PROGRESS (PR open), 116 tests. Done: `LogStore` (SQLite, soft delete,
+  daily backup), ADIF journal written before every database insert, ADIF import (duplicates skipped) and
+  export, the Logbook window (Ctrl+L) with rig-filled frequency/mode, worked-before, undo, search, and
+  WSJT-X "Logged ADIF" over UDP. Still to do for Phase 3: callsign lookup (QRZ/HamQTH — needs secrets
+  handling) as its own PR.
 - **Phase 3A — Live waterfall** (I/Q over the radio's USB audio, click-to-tune, band-plan strip; QMX/QMX+
   and QDX). NOT STARTED. Runs after Phase 3 and before Phase 4 (decision B).
 - **Phase 4 — QMX CW** (keyboard/macro sending via KY, keyer speed, decoder window via TB). NOT STARTED.
@@ -104,6 +108,8 @@ Nothing yet.
   order, any frequency offset between the dial and the centre of the I/Q signal, and whether audio programs
   such as WSJT-X can work while it is on (the QDX manual says I/Q mode is not suitable for them).
 - BU/BD band stepping order on a real QMX (follows the radio's own band configuration).
+- WSJT-X logging has been tested only with packets this program builds from the documented format
+  (NetworkMessage.hpp, community notes), not with a running WSJT-X or JTDX.
 
 ## Decision Records
 - **A (2026-12-13, Jim) — a separate sibling app, not part of IcomRigControl.** IcomRigControl's scope is
@@ -114,8 +120,19 @@ Nothing yet.
   first because worked-before marks need the local log. Would reopen it: I/Q mode not working on a real
   QMX or QDX.
 
+- **C (2026-12-25, Claude, for Jim's review) — where the log lives, and writing the logger fresh.**
+  The database is in the per-user settings folder (`log/qmxrigcontrol-log.sqlite`, daily copies in
+  `log/backups/`), not Documents, because OneDrive/iCloud can sync a SQLite file half-written. The ADIF
+  journal (every contact ever logged, plain text) and exports go to Documents/QmxRigControl/Logs where people
+  look for files; both paths are shown at the foot of the Logbook window (P17). The logger, ADIF and
+  WSJT-X code are written fresh rather than copied from IcomRigControl, because standard 1.4.0 says shared
+  code becomes a standard template, never a copy between projects; the files stay compatible (same ADIF
+  field names, UTF-8 byte lengths). Would reopen it: the ADIF/WSJT-X code becoming a standard template.
+
 ## Packages (P15 — list before adding)
 - System.IO.Ports 10.0.9 (CatEngine — serial port).
 - Avalonia, Avalonia.Desktop, Avalonia.Themes.Fluent, Avalonia.Fonts.Inter 12.1.0 (UI).
 - CommunityToolkit.Mvvm 8.4.1 (UI view-models).
+- Microsoft.Data.Sqlite 10.0.10 (Services — the log database) with SQLitePCLRaw.lib.e_sqlite3 3.50.3 pinned
+  (CVE-2025-6965, STACK-DOTNET); `LogStoreTests.NativeSqliteIsPatched` checks the loaded version.
 - xunit 2.9.3, xunit.runner.visualstudio 3.1.4, Microsoft.NET.Test.Sdk 17.14.1, coverlet.collector 6.0.4 (tests).

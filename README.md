@@ -6,7 +6,7 @@ Built with .NET 10 and Avalonia (Windows, macOS, Linux and Raspberry Pi). A sibl
 [IcomRigControl](https://github.com/KE4CON/IcomRigControl). By Jim, KE4CON.
 
 > **Status: early development.** The CAT engine and the main window work against a built-in simulated
-> radio (Demo QMX / Demo QDX). Logging comes next. Nothing here has been tested on a real radio yet —
+> radio (Demo QMX / Demo QDX), and the logbook keeps a local log with ADIF import/export and WSJT-X logging. Nothing here has been tested on a real radio yet —
 > see "Unverified on hardware" in [CLAUDE.md](CLAUDE.md).
 
 ## Building
