@@ -175,4 +175,8 @@ Nothing yet.
 - CommunityToolkit.Mvvm 8.4.1 (UI view-models).
 - Microsoft.Data.Sqlite 10.0.10 (Services — the log database) with SQLitePCLRaw.lib.e_sqlite3 3.50.3 pinned
   (CVE-2025-6965, STACK-DOTNET); `LogStoreTests.NativeSqliteIsPatched` checks the loaded version.
+- ppy.SDL3-CS 2026.1217.0 (Audio — capturing the radio's I/Q from its USB sound card for the waterfall).
+  MIT; SDL3 natives for win-x64/arm64, osx-x64/arm64, linux-x64/arm64 (the Pi 5) in the package. Chosen
+  2026-12-25 over PortAudioSharp2 (no stated license, last update Oct 2025) and per-OS code (three back ends).
+  Only `QmxRigControl.Audio` references it, behind `IIqSource`, so it can be swapped. Jim to confirm at review.
 - xunit 2.9.3, xunit.runner.visualstudio 3.1.4, Microsoft.NET.Test.Sdk 17.14.1, coverlet.collector 6.0.4 (tests).

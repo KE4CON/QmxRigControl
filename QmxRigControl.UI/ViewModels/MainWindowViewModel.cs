@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using QmxRigControl.Audio;
 using QmxRigControl.CatEngine;
 using QmxRigControl.Dsp;
 using QmxRigControl.RigModel;
@@ -77,7 +78,21 @@ public sealed partial class MainWindowViewModel : ObservableObject, IWaterfallHo
         return ok;
     }
 
-    IIqSource? IWaterfallHost.CreateIqSource(out string? whyNot)
+    IReadOnlyList<string> IWaterfallHost.AudioInputs(out string? error)
+    {
+        error = null;
+        try
+        {
+            return SdlAudio.RecordingDevices().Select(d => d.Name).ToList();
+        }
+        catch (AudioException ex)
+        {
+            error = ex.Message;
+            return [];
+        }
+    }
+
+    IIqSource? IWaterfallHost.CreateIqSource(string audioInput, out string? whyNot)
     {
         whyNot = null;
         if (_rig == null)
@@ -86,9 +101,27 @@ public sealed partial class MainWindowViewModel : ObservableObject, IWaterfallHo
             return null;
         }
         if (IsDemo) return new PacedSimulatedIqSource(SimulatedIqSource.DemoScene());
-        // Real capture from the radio's USB sound card needs an audio library (CLAUDE.md, Phase 3A).
-        whyNot = "Showing a real radio's waterfall isn't built yet: capturing its USB audio comes next. The demo radios show how it works.";
-        return null;
+        IReadOnlyList<AudioInputDevice> inputs;
+        try
+        {
+            inputs = SdlAudio.RecordingDevices();
+        }
+        catch (AudioException ex)
+        {
+            whyNot = ex.Message;
+            return null;
+        }
+        var device = string.IsNullOrEmpty(audioInput)
+            ? SdlAudio.GuessRadio(inputs)
+            : inputs.FirstOrDefault(d => d.Name == audioInput);
+        if (device == null)
+        {
+            whyNot = string.IsNullOrEmpty(audioInput)
+                ? "Couldn't find the radio's sound card (nothing named QMX or QDX). Is the USB cable in? Or pick its input from the list."
+                : $"The input \"{audioInput}\" isn't there now. Is the USB cable in? Press ↻ and pick again.";
+            return null;
+        }
+        return new SdlIqSource(device);
     }
 
     /// <summary>The settings object every window shares (load once, then modify — STACK-DOTNET).</summary>

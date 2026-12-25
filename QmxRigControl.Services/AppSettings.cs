@@ -46,4 +46,8 @@ public sealed class AppSettings
     /// <summary>RF frequency of the middle of the I/Q signal, minus the dial frequency. UNVERIFIED on a real
     /// radio; 0 until measured.</summary>
     public int IqCenterOffsetHz { get; set; }
+
+    /// <summary>The sound-card input the radio's I/Q comes in on, by the name the system gives it.
+    /// Empty = pick the one with QMX/QDX in its name.</summary>
+    public string IqAudioDevice { get; set; } = "";
 }

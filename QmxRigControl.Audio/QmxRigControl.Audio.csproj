@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Listed in CLAUDE.md (P15). MIT; ships SDL3 natives for every desktop target incl. linux-arm64. -->
+    <PackageReference Include="ppy.SDL3-CS" Version="2026.1217.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\QmxRigControl.Dsp\QmxRigControl.Dsp.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="QmxRigControl.Tests" />
+  </ItemGroup>
+
+</Project>

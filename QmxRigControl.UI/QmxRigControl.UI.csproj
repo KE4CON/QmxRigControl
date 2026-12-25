@@ -22,6 +22,7 @@
     <ProjectReference Include="..\QmxRigControl.Services\QmxRigControl.Services.csproj" />
     <ProjectReference Include="..\QmxRigControl.RigModel\QmxRigControl.RigModel.csproj" />
     <ProjectReference Include="..\QmxRigControl.Dsp\QmxRigControl.Dsp.csproj" />
+    <ProjectReference Include="..\QmxRigControl.Audio\QmxRigControl.Audio.csproj" />
   </ItemGroup>
 
   <ItemGroup>

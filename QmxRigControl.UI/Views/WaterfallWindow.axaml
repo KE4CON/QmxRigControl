@@ -22,6 +22,11 @@
                     IsVisible="{Binding !IsRunning}" ToolTip.Tip="Turn on the radio's I/Q mode and show the band"/>
             <Button Classes="tool on" Content="Stop" Command="{Binding StopCommand}" Margin="0,0,6,6"
                     IsVisible="{Binding IsRunning}" ToolTip.Tip="Stop and give the radio's audio back to WSJT-X"/>
+            <ComboBox ItemsSource="{Binding AudioInputs}" SelectedItem="{Binding SelectedAudioInput}" MinHeight="44"
+                      MinWidth="220" MaxWidth="360" Margin="0,0,4,6" IsEnabled="{Binding !IsRunning}" VerticalAlignment="Center"
+                      ToolTip.Tip="The sound-card input the radio's I/Q comes in on"/>
+            <Button Classes="tool" Content="↻" Command="{Binding RefreshAudioInputsCommand}" Margin="0,0,6,6"
+                    IsEnabled="{Binding !IsRunning}" ToolTip.Tip="Look for sound-card inputs again"/>
 
             <TextBlock Text="Colours" VerticalAlignment="Center" Margin="12,0,6,6" Foreground="{DynamicResource ThemeSubtext}"/>
             <Button Classes="tool" Classes.on="{Binding PaletteName, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=Classic}"

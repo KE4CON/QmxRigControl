@@ -12,6 +12,7 @@ public partial class MainWindow : Window
     {
         if (_waterfall == null)
         {
+            if (vm.Waterfall.AudioInputs.Count == 0) vm.Waterfall.RefreshAudioInputsCommand.Execute(null);
             _waterfall = new WaterfallWindow { DataContext = vm.Waterfall };
             _waterfall.Closed += (_, _) => _waterfall = null;
             _waterfall.Show(this);

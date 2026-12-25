@@ -1,4 +1,5 @@
 <Solution>
+  <Project Path="QmxRigControl.Audio/QmxRigControl.Audio.csproj" />
   <Project Path="QmxRigControl.CatEngine/QmxRigControl.CatEngine.csproj" />
   <Project Path="QmxRigControl.Dsp/QmxRigControl.Dsp.csproj" />
   <Project Path="QmxRigControl.RigModel/QmxRigControl.RigModel.csproj" />

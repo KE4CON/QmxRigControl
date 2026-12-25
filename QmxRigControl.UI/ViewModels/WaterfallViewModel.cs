@@ -17,8 +17,12 @@ public interface IWaterfallHost
     /// <summary>Turn the radio's I/Q mode on or off. Returns false (and has shown why) on failure.</summary>
     Task<bool> SetIqModeAsync(bool on);
 
-    /// <summary>A source of I/Q samples for the connected radio, or null with the reason.</summary>
-    IIqSource? CreateIqSource(out string? whyNot);
+    /// <summary>A source of I/Q samples for the connected radio, or null with the reason.
+    /// <paramref name="audioInput"/> is the chosen sound-card input (empty = guess the radio's).</summary>
+    IIqSource? CreateIqSource(string audioInput, out string? whyNot);
+
+    /// <summary>The sound-card inputs to choose from (empty list with the reason if they can't be listed).</summary>
+    IReadOnlyList<string> AudioInputs(out string? error);
 }
 
 /// <summary>
@@ -77,6 +81,29 @@ public sealed partial class WaterfallViewModel : ObservableObject
     [ObservableProperty] private bool _autoLevels;
     [ObservableProperty] private bool _swapIq;
     [ObservableProperty] private string _cursorText = "";
+    [ObservableProperty] private string? _selectedAudioInput;
+
+    /// <summary>Sound-card inputs; the first entry, <see cref="AutomaticInput"/>, means "find the radio".</summary>
+    public System.Collections.ObjectModel.ObservableCollection<string> AudioInputs { get; } = new();
+    public const string AutomaticInput = "Find the radio automatically";
+
+    [RelayCommand]
+    private void RefreshAudioInputs()
+    {
+        var names = _host.AudioInputs(out string? error);
+        AudioInputs.Clear();
+        AudioInputs.Add(AutomaticInput);
+        foreach (var n in names) AudioInputs.Add(n);
+        string want = _settings.IqAudioDevice;
+        SelectedAudioInput = !string.IsNullOrEmpty(want) && AudioInputs.Contains(want) ? want : AutomaticInput;
+        if (error != null) SetStatus(error, error: true);
+    }
+
+    partial void OnSelectedAudioInputChanged(string? value)
+    {
+        if (value == null) return;
+        _settings.IqAudioDevice = value == AutomaticInput ? "" : value;
+    }
 
     public bool CanStart => IsConnected && !IsRunning;
 
@@ -115,7 +142,7 @@ public sealed partial class WaterfallViewModel : ObservableObject
     [RelayCommand(CanExecute = nameof(CanStart))]
     private async Task StartAsync()
     {
-        var source = _host.CreateIqSource(out string? whyNot);
+        var source = _host.CreateIqSource(_settings.IqAudioDevice, out string? whyNot);
         if (source == null)
         {
             SetStatus(whyNot ?? "No I/Q source is available.", error: true);
@@ -143,7 +170,7 @@ public sealed partial class WaterfallViewModel : ObservableObject
         {
             source.Start();
         }
-        catch (Exception ex) when (ex is IOException or InvalidOperationException or UnauthorizedAccessException)
+        catch (Exception ex) when (ex is IOException or InvalidOperationException or UnauthorizedAccessException or QmxRigControl.Audio.AudioException)
         {
             await StopCaptureAsync(turnOffIqMode: true, $"Could not start capture from {source.Name}: {ex.Message}");
             return;

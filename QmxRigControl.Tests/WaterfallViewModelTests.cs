@@ -30,7 +30,9 @@ public class WaterfallViewModelTests
         public List<long> Tunes = new();
         public Task<bool> TuneAsync(long hz) { Tunes.Add(hz); return Task.FromResult(true); }
         public Task<bool> SetIqModeAsync(bool on) { IqCalls.Add(on); return Task.FromResult(AcceptIq); }
-        public IIqSource? CreateIqSource(out string? whyNot) { whyNot = Source == null ? "no audio" : null; return Source; }
+        public string? AskedFor;
+        public IIqSource? CreateIqSource(string input, out string? whyNot) { AskedFor = input; whyNot = Source == null ? "no audio" : null; return Source; }
+        public IReadOnlyList<string> AudioInputs(out string? error) { error = null; return ["Built-in mic", "QMX Transceiver"]; }
     }
 
     private static readonly RadioState Rig = new() { VfoAHz = 7_030_000, Mode = OperatingMode.Cw };
@@ -106,6 +108,21 @@ public class WaterfallViewModelTests
         Assert.False(vm.IsRunning);
         Assert.True(vm.StatusIsError);
         Assert.Contains("cable pulled", vm.StatusText);
+    }
+
+    [Fact]
+    public async Task ChosenInputIsRememberedAndUsed()
+    {
+        var (vm, host, settings) = New();
+        vm.RefreshAudioInputsCommand.Execute(null);
+        Assert.Equal(WaterfallViewModel.AutomaticInput, vm.SelectedAudioInput);
+        Assert.Equal(3, vm.AudioInputs.Count);
+        vm.SelectedAudioInput = "QMX Transceiver";
+        Assert.Equal("QMX Transceiver", settings.IqAudioDevice);
+        await vm.StartCommand.ExecuteAsync(null);
+        Assert.Equal("QMX Transceiver", host.AskedFor);
+        vm.SelectedAudioInput = WaterfallViewModel.AutomaticInput;
+        Assert.Equal("", settings.IqAudioDevice);
     }
 
     [Fact]
@@ -189,7 +206,7 @@ public sealed class WaterfallDemoTests : IDisposable
     {
         var vm = new MainWindowViewModel(new SettingsService(Path.Combine(_dir, "s2.json")), new ImmediateUiDispatcher());
         IWaterfallHost host = vm;
-        Assert.Null(host.CreateIqSource(out var why));
+        Assert.Null(host.CreateIqSource("", out var why));
         Assert.Contains("Connect", why);
         await Task.CompletedTask;
     }
