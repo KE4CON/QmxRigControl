@@ -94,7 +94,8 @@ WSJT-X, N1MM) are one-way, best-effort additions and never a gate on saving a QS
 Build order from here (decision D). Each line is one or more PRs; "(Tab5)" marks ideas taken from the
 Tab5 QMX panadapter as ideas only — our own code, nothing copied. Every new window must work on Jim's
 Raspberry Pi 5 with the 10.1" Touch Display 2 (1200 × 1920, portrait by default; landscape too): touch
-targets at least 44 px, no hover-only controls, no window wider than the screen.
+targets at least 44 px, no hover-only controls, no window wider than the screen. Large text preference
+(Jim, 2026-12-28): text and controls big enough to read easily on the 10" screen.
 - **Phase 3A — Live waterfall** (I/Q over the radio's USB audio via `Q9`, click-to-tune, band-plan strip;
   QMX/QMX+ and QDX). IN PROGRESS (PR #6, 164 tests): built and tested in demo mode with the extras (Tab5):
   zoom and pan (48 kHz down to 2 kHz; wheel, pinch or buttons), the picture holds still while tuning (the
@@ -106,6 +107,13 @@ targets at least 44 px, no hover-only controls, no window wider than the screen.
   IN PROGRESS (PR #7): `Services.TransmitGuard` — two SWR readings in a row at or above `SwrCutoff` (1.5–10)
   unkey and lock transmit until "Clear SWR stop"; PTT refused unless the whole signal (dial, plus 3 kHz of
   audio in USB/LSB/DIGI) is inside one band (`BandCheck`). Both settings get a control in Phase 5's editor.
+- **Phase 3F — Switching radios on one Pi** (Jim, 2026-12-28: one Pi screen unit, one USB cable moved
+  between the QMX+, QDX and QMX+2). Works today: Connect identifies the radio and shows only its controls;
+  the waterfall finds the sound card by name. Missing: noticing the cable was pulled (today it only says
+  "Radio not answering" until Disconnect) and offering the new radio's port when one is plugged in; settings
+  kept per radio (band memory, tune step, waterfall offset/levels, SWR cutoff, audio input), chosen by what
+  the radio reports and nameable by the operator, since a QMX+ and QMX+2 may report alike; the logbook
+  recording which radio and power (ADIF MY_RIG, TX_PWR) on each contact.
 - **Phase 3C — Callsign lookup** (QRZ/HamQTH; secrets in secrets.json, owner-only, never in settings.json).
 - **Phase 3D — Logbook extras** (Tab5): edit a logged contact, needed/confirmed marks (new country/band/state,
   using the log plus a LoTW confirmations file), log check (missing call/date/reference), export part of the
