@@ -37,10 +37,10 @@ Audit trail for this project: `docs/CHANGELOG.md` (changes) and `docs/internal/a
 QMX, QMX+, QMX+2 and QDX only. The QMX+2 (qrp-labs.com/qmxp/qmxp2.html, 2026) is a QMX+ with a doubled
 4+4 BS170 PA (about 6–10 W at 12 V before the power setting) and its own firmware build, told apart by
 a resistor on BAND_0; QRP Labs says nothing about its CAT differing, so it shares the QMX code path until
-a real one says otherwise. Jim has a QMX+2 kit on order (2026-12-28). The CAT protocol does not distinguish a QMX from a QMX+ (both report a "QMX"
+a real one says otherwise. Jim owns a QMX+ and a QDX and has a QMX+2 kit on order (2026-12-28). The CAT protocol does not distinguish a QMX from a QMX+ (both report a "QMX"
 firmware suffix — unverified), so they share one code path. Support is claimed only for radios that
 have been through the hardware checklist (P3); until then every claim is "not yet tested on a real
-radio". Jim owns a QMX+ (2026-12-25) on the firmware it shipped with; version to be read from the
+radio". Jim owns a QMX+ (2026-12-25) and a QDX (2026-12-28), the QMX+ on the firmware it shipped with; version to be read from the
 radio (the main window shows it on connect). It may be older than CAT manual 1_04_003, so expect some
 commands (for example `Q9`) to be refused: each refusal must show in the status line, never crash.
 
@@ -106,15 +106,6 @@ targets at least 44 px, no hover-only controls, no window wider than the screen.
   IN PROGRESS (PR #7): `Services.TransmitGuard` — two SWR readings in a row at or above `SwrCutoff` (1.5–10)
   unkey and lock transmit until "Clear SWR stop"; PTT refused unless the whole signal (dial, plus 3 kHz of
   audio in USB/LSB/DIGI) is inside one band (`BandCheck`). Both settings get a control in Phase 5's editor.
-- **Phase 3E — Tab5 / QRP-Atlas link (optional). ON HOLD until Jim confirms he has a Tab5 and wants it.**
-  When an M5Stack Tab5 running Steffen Lav OZ1LAV's QRP-Atlas firmware (tab5.lav.dk, v2.5.0) holds the
-  radio's USB, this program can't reach the radio's serial port, so it would connect to the Tab5 over WiFi
-  instead, with the operator typing its address: frequency and mode through its rigctl server (TCP 4532;
-  no PTT), the waterfall from its WebSocket spectrum feed (`ws://<tab5>/ws`, about 10 frames a second, 1024
-  one-byte bins from −130 to −30 dBm; a second client takes over the first, so it would kick off the Tab5's
-  own web page), and its log through `GET /api/adif`, imported with duplicates skipped. Never transmit
-  through its HTTP API: it has no password and keys the radio outside our transmit protection (P8, P9).
-  Its documented interfaces only; none of its code (P16).
 - **Phase 3C — Callsign lookup** (QRZ/HamQTH; secrets in secrets.json, owner-only, never in settings.json).
 - **Phase 3D — Logbook extras** (Tab5): edit a logged contact, needed/confirmed marks (new country/band/state,
   using the log plus a LoTW confirmations file), log check (missing call/date/reference), export part of the
@@ -203,7 +194,8 @@ Nothing yet.
   qmx-panadapter, GPL-3.0, community) and M0FXB's video. Ideas only: no code, text or images are copied
   (P16). Built-in RTTY/Olivia is included, late (Jim: "incorporate everything else"). Also: the app must run
   on Jim's Raspberry Pi 5 (4 GB) with the 10.1" Touch Display 2. Would reopen: Jim moving a left-out item up,
-  or a real radio showing an idea can't work (for example I/Q mode).
+  or a real radio showing an idea can't work (for example I/Q mode). 2026-12-28: a link to a Tab5 itself was
+  considered and dropped (Jim has no Tab5; the Pi with this app does the job).
 
 ## Packages (P15 — list before adding)
 - System.IO.Ports 10.0.9 (CatEngine — serial port).
