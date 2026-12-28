@@ -10,6 +10,10 @@ notes the pull request (PR) it landed in, so it can always be traced back in the
 
 ### Phase 3B: transmit protection (PR #7)
 
+Also in this change: the program recognises the new QMX+2, and any other QMX-family radio whose firmware
+adds something after "QMX" in its version reply. The main window shows exactly what the radio reported.
+The plan gains an optional link to a Tab5 panadapter (on hold until Jim says he has one).
+
 If the QMX or QMX+ reports an SWR of 3.0:1 or more twice in a row while you transmit, the program stops
 transmitting and locks transmit. A red box under the PTT button says what happened. Transmit can't be
 unlocked again until you press Clear SWR stop, so check the antenna first. The QDX doesn't report SWR,

@@ -34,7 +34,10 @@ Audit trail for this project: `docs/CHANGELOG.md` (changes) and `docs/internal/a
 (audits, test sessions, and their findings).
 
 ## Supported Radios — Scope
-QMX, QMX+ and QDX only. The CAT protocol does not distinguish a QMX from a QMX+ (both report a "QMX"
+QMX, QMX+, QMX+2 and QDX only. The QMX+2 (qrp-labs.com/qmxp/qmxp2.html, 2026) is a QMX+ with a doubled
+4+4 BS170 PA (about 6–10 W at 12 V before the power setting) and its own firmware build, told apart by
+a resistor on BAND_0; QRP Labs says nothing about its CAT differing, so it shares the QMX code path until
+a real one says otherwise. Jim has a QMX+2 kit on order (2026-12-28). The CAT protocol does not distinguish a QMX from a QMX+ (both report a "QMX"
 firmware suffix — unverified), so they share one code path. Support is claimed only for radios that
 have been through the hardware checklist (P3); until then every claim is "not yet tested on a real
 radio". Jim owns a QMX+ (2026-12-25) on the firmware it shipped with; version to be read from the
@@ -103,6 +106,15 @@ targets at least 44 px, no hover-only controls, no window wider than the screen.
   IN PROGRESS (PR #7): `Services.TransmitGuard` — two SWR readings in a row at or above `SwrCutoff` (1.5–10)
   unkey and lock transmit until "Clear SWR stop"; PTT refused unless the whole signal (dial, plus 3 kHz of
   audio in USB/LSB/DIGI) is inside one band (`BandCheck`). Both settings get a control in Phase 5's editor.
+- **Phase 3E — Tab5 / QRP-Atlas link (optional). ON HOLD until Jim confirms he has a Tab5 and wants it.**
+  When an M5Stack Tab5 running Steffen Lav OZ1LAV's QRP-Atlas firmware (tab5.lav.dk, v2.5.0) holds the
+  radio's USB, this program can't reach the radio's serial port, so it would connect to the Tab5 over WiFi
+  instead, with the operator typing its address: frequency and mode through its rigctl server (TCP 4532;
+  no PTT), the waterfall from its WebSocket spectrum feed (`ws://<tab5>/ws`, about 10 frames a second, 1024
+  one-byte bins from −130 to −30 dBm; a second client takes over the first, so it would kick off the Tab5's
+  own web page), and its log through `GET /api/adif`, imported with duplicates skipped. Never transmit
+  through its HTTP API: it has no password and keys the radio outside our transmit protection (P8, P9).
+  Its documented interfaces only; none of its code (P16).
 - **Phase 3C — Callsign lookup** (QRZ/HamQTH; secrets in secrets.json, owner-only, never in settings.json).
 - **Phase 3D — Logbook extras** (Tab5): edit a logged contact, needed/confirmed marks (new country/band/state,
   using the log plus a LoTW confirmations file), log check (missing call/date/reference), export part of the
@@ -139,6 +151,8 @@ Nothing yet.
 ## Unverified on hardware (never present as fact — P5)
 - The IF reply layout. The QMX manual lists the fields in order but gives no example string; the parser
   uses the TS-480 positions (see `IfStatus`) and rejects any other length.
+- What a QMX+2 reports to VN (any suffix containing "QMX" is taken as the QMX family and shown as sent),
+  whether its CAT differs at all, and its SW/PC meter scales at up to 10 W.
 - Whether a QMX+ reports a `QMX` suffix in its VN reply, and what VN looks like on current QDX firmware.
 - The reply widths of KS, SM and SA (the manual gives units but no example).
 - The SM reference level (what dB value corresponds to S9).

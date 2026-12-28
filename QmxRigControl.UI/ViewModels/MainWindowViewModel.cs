@@ -270,6 +270,8 @@ public sealed partial class MainWindowViewModel : ObservableObject, IWaterfallHo
 
         var fw = rig.Firmware!;
         string family = fw.Family == RadioFamily.Qmx ? "QMX / QMX+" : fw.Family == RadioFamily.Qdx ? "QDX" : "Unknown radio";
+        // Show exactly what the radio called itself when it isn't the plain manual example (e.g. a QMX+2).
+        if (fw.Model.Length > 0 && !fw.Model.Equals("QMX", StringComparison.OrdinalIgnoreCase)) family += $" (reports \"{fw.Model}\")";
         IsDemo = demo;
         RadioDescription = $"{family} · firmware {fw.Version}{(demo ? " · DEMO" : "")}";
         IsConnected = true;
