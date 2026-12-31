@@ -40,7 +40,7 @@ a resistor on BAND_0; QRP Labs says nothing about its CAT differing, so it share
 a real one says otherwise. Jim owns a QMX+ and a QDX and has a QMX+2 kit on order (2026-12-28). The CAT protocol does not distinguish a QMX from a QMX+ (both report a "QMX"
 firmware suffix — unverified), so they share one code path. Support is claimed only for radios that
 have been through the hardware checklist (P3); until then every claim is "not yet tested on a real
-radio". Jim owns a QMX+ (2026-12-25) and a QDX (2026-12-28), the QMX+ on the firmware it shipped with; version to be read from the
+radio". Jim owns a QMX+ (2026-12-25) and two QDX kits, low and high band, not yet built (2026-12-31), the QMX+ on the firmware it shipped with; version to be read from the
 radio (the main window shows it on connect). It may be older than CAT manual 1_04_003, so expect some
 commands (for example `Q9`) to be refused: each refusal must show in the status line, never crash.
 
@@ -113,7 +113,11 @@ targets at least 44 px, no hover-only controls, no window wider than the screen.
   "Radio not answering" until Disconnect) and offering the new radio's port when one is plugged in; settings
   kept per radio (band memory, tune step, waterfall offset/levels, SWR cutoff, audio input), chosen by what
   the radio reports and nameable by the operator, since a QMX+ and QMX+2 may report alike; the logbook
-  recording which radio and power (ADIF MY_RIG, TX_PWR) on each contact.
+  recording which radio and power (ADIF MY_RIG, TX_PWR) on each contact. Jim's radios (2026-12-31): QMX+,
+  QMX+2 (kit coming), and two QDX kits, the low-band and the high-band version. Nothing in the QDX CAT
+  manual tells the two QDX versions apart (both answer the same VN, as far as documented), so each radio
+  gets a profile the operator picks or names on first connect, and the profile sets which band buttons show
+  (a QDX shows only its own bands; today every band shows and the radio refuses ones it can't do).
 - **Phase 3G — Getting contacts into Ham Radio Deluxe** (Jim, 2026-12-31: HRD Logbook is his master log;
   part of the 3D logbook work). This program's log stays the first copy (P4); HRD gets a copy.
   1. ADIF that HRD reads fully: today we write CALL, QSO_DATE/TIME_ON(/OFF), FREQ, BAND, MODE/SUBMODE,
