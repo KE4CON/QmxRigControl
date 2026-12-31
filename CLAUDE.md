@@ -114,6 +114,18 @@ targets at least 44 px, no hover-only controls, no window wider than the screen.
   kept per radio (band memory, tune step, waterfall offset/levels, SWR cutoff, audio input), chosen by what
   the radio reports and nameable by the operator, since a QMX+ and QMX+2 may report alike; the logbook
   recording which radio and power (ADIF MY_RIG, TX_PWR) on each contact.
+- **Phase 3G — Getting contacts into Ham Radio Deluxe** (Jim, 2026-12-31: HRD Logbook is his master log;
+  part of the 3D logbook work). This program's log stays the first copy (P4); HRD gets a copy.
+  1. ADIF that HRD reads fully: today we write CALL, QSO_DATE/TIME_ON(/OFF), FREQ, BAND, MODE/SUBMODE,
+     RST_SENT/RCVD, NAME, GRIDSQUARE, STATE, COMMENT, TX_PWR, STATION_CALLSIGN, MY_GRIDSQUARE. Add OPERATOR,
+     QTH, MY_RIG (which radio — see 3F) and the POTA/SOTA fields (SIG/SIG_INFO, MY_SIG/MY_SIG_INFO) with 7.
+     HRD's import fills country and zones itself. Check with a real HRD import before calling it done.
+  2. Over the home network: send each new contact to HRD's "QSO Forwarding → UDP Receive" in WSJT-X's
+     Logged ADIF format (HRD 6.4.0.886+; its guide uses port 2333 on 127.0.0.1), to the HRD computer's
+     address or a multicast group. Whether HRD accepts it from another computer is UNVERIFIED — Jim tests.
+     Fallback: write the not-yet-sent contacts as an ADIF file into a shared folder on the HRD computer and
+     import it there. Either way: only contacts not sent before, marked sent once delivered, and a resend.
+     Sources: support.hamradiodeluxe.com articles 51000052684 (QSO forwarding), 51000052694 (ADIF import).
 - **Phase 3C — Callsign lookup** (QRZ/HamQTH; secrets in secrets.json, owner-only, never in settings.json).
 - **Phase 3D — Logbook extras** (Tab5): edit a logged contact, needed/confirmed marks (new country/band/state,
   using the log plus a LoTW confirmations file), log check (missing call/date/reference), export part of the
