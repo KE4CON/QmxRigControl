@@ -30,6 +30,8 @@ public sealed class SimulatedRadioTransport : ICatTransport
     public bool Transmitting { get; private set; }
     public bool Split { get; set; }
     public bool IqMode { get; set; }
+    /// <summary>SWR the simulated radio reports while transmitting, ×100 (115 = 1.15:1). Tests raise it.</summary>
+    public int SwrHundredths { get; set; } = 115;
     public bool RitOn { get; set; }
     public int RitHz { get; set; }
     public int AfGainSteps { get; set; } = 91;
@@ -140,7 +142,7 @@ public sealed class SimulatedRadioTransport : ICatTransport
                 if (get) return "KS" + KeyerWpm.ToString("D3", CultureInfo.InvariantCulture);
                 KeyerWpm = int.Parse(p, CultureInfo.InvariantCulture); return null;
             case CatCommands.SMeter: return "SM" + SMeterDb.ToString("D3", CultureInfo.InvariantCulture);
-            case CatCommands.Swr: return Transmitting ? "SW115" : "SW";
+            case CatCommands.Swr: return Transmitting ? "SW" + SwrHundredths.ToString(CultureInfo.InvariantCulture) : "SW";
             case CatCommands.Power: return "PC" + (Transmitting ? "45" : "0");
             case CatCommands.BandNumber:
                 if (get) return "BN" + Band;

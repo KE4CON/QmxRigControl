@@ -42,6 +42,12 @@ public class ParsingTests
     [InlineData("1_04_003QMX", RadioFamily.Qmx, "1.04.003")]
     [InlineData("1_05", RadioFamily.Qdx, "1.05")]            // QDX manual example
     [InlineData("", RadioFamily.Unknown, "")]
+    // Guesses at variants (none confirmed): all must still count as the QMX family.
+    [InlineData("1_04_017QMX+", RadioFamily.Qmx, "1.04.017")]
+    [InlineData("1_04_017QMX2", RadioFamily.Qmx, "1.04.017")]
+    [InlineData("1_04_017QMXP2", RadioFamily.Qmx, "1.04.017")]
+    [InlineData("1_08QDX", RadioFamily.Qdx, "1.08")]
+    [InlineData("1_00XYZ", RadioFamily.Unknown, "1.00")]
     public void FirmwareFamily(string payload, RadioFamily family, string version)
     {
         var f = FirmwareInfo.Parse(payload);

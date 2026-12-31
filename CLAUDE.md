@@ -34,10 +34,15 @@ Audit trail for this project: `docs/CHANGELOG.md` (changes) and `docs/internal/a
 (audits, test sessions, and their findings).
 
 ## Supported Radios — Scope
-QMX, QMX+ and QDX only. The CAT protocol does not distinguish a QMX from a QMX+ (both report a "QMX"
+QMX, QMX+, QMX+2 and QDX only. The QMX+2 (qrp-labs.com/qmxp/qmxp2.html, 2026) is a QMX+ with a doubled
+4+4 BS170 PA (about 6–10 W at 12 V before the power setting) and its own firmware build, told apart by
+a resistor on BAND_0; QRP Labs says nothing about its CAT differing, so it shares the QMX code path until
+a real one says otherwise. Jim owns a QMX+ and a QDX and has a QMX+2 kit on order (2026-12-28). The CAT protocol does not distinguish a QMX from a QMX+ (both report a "QMX"
 firmware suffix — unverified), so they share one code path. Support is claimed only for radios that
 have been through the hardware checklist (P3); until then every claim is "not yet tested on a real
-radio". Which radios and firmware Jim owns: TO BE RECORDED.
+radio". Jim owns a QMX+ (2026-12-25) and two QDX kits, low and high band, not yet built (2026-12-31), the QMX+ on the firmware it shipped with; version to be read from the
+radio (the main window shows it on connect). It may be older than CAT manual 1_04_003, so expect some
+commands (for example `Q9`) to be refused: each refusal must show in the status line, never crash.
 
 ## Core Design Principle: the local log is the backup of record
 Every QSO lands in QmxRigControl's own local log first. Uploads and integrations (LoTW, QRZ, Cloudlog,
@@ -89,7 +94,8 @@ WSJT-X, N1MM) are one-way, best-effort additions and never a gate on saving a QS
 Build order from here (decision D). Each line is one or more PRs; "(Tab5)" marks ideas taken from the
 Tab5 QMX panadapter as ideas only — our own code, nothing copied. Every new window must work on Jim's
 Raspberry Pi 5 with the 10.1" Touch Display 2 (1200 × 1920, portrait by default; landscape too): touch
-targets at least 44 px, no hover-only controls, no window wider than the screen.
+targets at least 44 px, no hover-only controls, no window wider than the screen. Large text preference
+(Jim, 2026-12-28): text and controls big enough to read easily on the 10" screen.
 - **Phase 3A — Live waterfall** (I/Q over the radio's USB audio via `Q9`, click-to-tune, band-plan strip;
   QMX/QMX+ and QDX). IN PROGRESS (PR #6, 164 tests): built and tested in demo mode with the extras (Tab5):
   zoom and pan (48 kHz down to 2 kHz; wheel, pinch or buttons), the picture holds still while tuning (the
@@ -98,6 +104,36 @@ targets at least 44 px, no hover-only controls, no window wider than the screen.
   SDL's file-backed "disk" input only. Not COMPLETE until it has shown a real QMX/QDX (see Unverified).
 - **Phase 3B — Transmit protection** (Tab5): high-SWR cutoff (QMX/QMX+; default 3.0:1, latched until
   cleared), band check before transmitting (dial plus audio tone; cannot stop a paddle on the radio).
+  IN PROGRESS (PR #7): `Services.TransmitGuard` — two SWR readings in a row at or above `SwrCutoff` (1.5–10)
+  unkey and lock transmit until "Clear SWR stop"; PTT refused unless the whole signal (dial, plus 3 kHz of
+  audio in USB/LSB/DIGI) is inside one band (`BandCheck`). Both settings get a control in Phase 5's editor.
+- **Phase 3F — Switching radios on one Pi** (Jim, 2026-12-28: one Pi screen unit, one USB cable moved
+  between the QMX+, QDX and QMX+2). Works today: Connect identifies the radio and shows only its controls;
+  the waterfall finds the sound card by name. Missing: noticing the cable was pulled (today it only says
+  "Radio not answering" until Disconnect) and offering the new radio's port when one is plugged in; settings
+  kept per radio (band memory, tune step, waterfall offset/levels, SWR cutoff, audio input), chosen by what
+  the radio reports and nameable by the operator, since a QMX+ and QMX+2 may report alike; the logbook
+  recording which radio and power (ADIF MY_RIG, TX_PWR) on each contact. Jim's radios (2026-12-31): QMX+,
+  QMX+2 (kit coming), and two QDX kits, the low-band and the high-band version. Nothing in the QDX CAT
+  manual tells the two QDX versions apart (both answer the same VN, as far as documented), so each radio
+  gets a profile the operator picks or names on first connect, and the profile sets which band buttons show
+  (a QDX shows only its own bands; today every band shows and the radio refuses ones it can't do).
+  QDX bands (qrp-labs.com/qdx.html, 2026-12-31): low-band version 80/60/40/30/20 m; high-band version
+  20/17/15/12/11/10 m. 11 m is not an amateur band in the US: no band button, and the band check refuses
+  transmit there. QRP Labs recommends QDX firmware 1_10 for now (1_12 has reported issues); a firmware
+  setting can move the QDX to other bands after hardware changes, so the profile's band list is editable.
+- **Phase 3G — Getting contacts into Ham Radio Deluxe** (Jim, 2026-12-31: HRD Logbook is his master log;
+  part of the 3D logbook work). This program's log stays the first copy (P4); HRD gets a copy.
+  1. ADIF that HRD reads fully: today we write CALL, QSO_DATE/TIME_ON(/OFF), FREQ, BAND, MODE/SUBMODE,
+     RST_SENT/RCVD, NAME, GRIDSQUARE, STATE, COMMENT, TX_PWR, STATION_CALLSIGN, MY_GRIDSQUARE. Add OPERATOR,
+     QTH, MY_RIG (which radio — see 3F) and the POTA/SOTA fields (SIG/SIG_INFO, MY_SIG/MY_SIG_INFO) with 7.
+     HRD's import fills country and zones itself. Check with a real HRD import before calling it done.
+  2. Over the home network: send each new contact to HRD's "QSO Forwarding → UDP Receive" in WSJT-X's
+     Logged ADIF format (HRD 6.4.0.886+; its guide uses port 2333 on 127.0.0.1), to the HRD computer's
+     address or a multicast group. Whether HRD accepts it from another computer is UNVERIFIED — Jim tests.
+     Fallback: write the not-yet-sent contacts as an ADIF file into a shared folder on the HRD computer and
+     import it there. Either way: only contacts not sent before, marked sent once delivered, and a resend.
+     Sources: support.hamradiodeluxe.com articles 51000052684 (QSO forwarding), 51000052694 (ADIF import).
 - **Phase 3C — Callsign lookup** (QRZ/HamQTH; secrets in secrets.json, owner-only, never in settings.json).
 - **Phase 3D — Logbook extras** (Tab5): edit a logged contact, needed/confirmed marks (new country/band/state,
   using the log plus a LoTW confirmations file), log check (missing call/date/reference), export part of the
@@ -134,6 +170,8 @@ Nothing yet.
 ## Unverified on hardware (never present as fact — P5)
 - The IF reply layout. The QMX manual lists the fields in order but gives no example string; the parser
   uses the TS-480 positions (see `IfStatus`) and rejects any other length.
+- What a QMX+2 reports to VN (any suffix containing "QMX" is taken as the QMX family and shown as sent),
+  whether its CAT differs at all, and its SW/PC meter scales at up to 10 W.
 - Whether a QMX+ reports a `QMX` suffix in its VN reply, and what VN looks like on current QDX firmware.
 - The reply widths of KS, SM and SA (the manual gives units but no example).
 - The SM reference level (what dB value corresponds to S9).
@@ -151,6 +189,9 @@ Nothing yet.
 - The name each system gives the radio's USB sound card (the waterfall looks for "QMX", "QDX", then
   "QRP Labs"; the operator can pick the input), and that SDL3 delivers it at 48 kHz stereo without loss.
 - Waterfall speed and CPU on the Raspberry Pi 5 (2048-point FFT, about 23 lines a second).
+- What the SW reply means on a real QMX/QMX+ (the cutoff assumes it is SWR ×100, e.g. `SW115;` = 1.15:1),
+  and how quickly it settles after keying (the cutoff waits for two readings in a row, about 0.5 s).
+- Whether `TX0;` stops a transmission keyed by a paddle or straight key plugged into the radio.
 - RIT by tap: RC then RU/RD then RT1 is assumed to give the same offset whether the "CAT RU and RD" menu is
   absolute or relative.
 - BU/BD band stepping order on a real QMX (follows the radio's own band configuration).
@@ -181,7 +222,8 @@ Nothing yet.
   qmx-panadapter, GPL-3.0, community) and M0FXB's video. Ideas only: no code, text or images are copied
   (P16). Built-in RTTY/Olivia is included, late (Jim: "incorporate everything else"). Also: the app must run
   on Jim's Raspberry Pi 5 (4 GB) with the 10.1" Touch Display 2. Would reopen: Jim moving a left-out item up,
-  or a real radio showing an idea can't work (for example I/Q mode).
+  or a real radio showing an idea can't work (for example I/Q mode). 2026-12-28: a link to a Tab5 itself was
+  considered and dropped (Jim has no Tab5; the Pi with this app does the job).
 
 ## Packages (P15 — list before adding)
 - System.IO.Ports 10.0.9 (CatEngine — serial port).

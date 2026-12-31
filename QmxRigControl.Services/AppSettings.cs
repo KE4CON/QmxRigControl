@@ -25,6 +25,14 @@ public sealed class AppSettings
     /// <summary>WSJT-X UDP Server port (WSJT-X Settings → Reporting).</summary>
     public int WsjtxPort { get; set; } = 2237;
 
+    // ---------------- Transmit protection ----------------
+
+    /// <summary>Stop transmitting and lock transmit if the SWR reaches this (QMX/QMX+ only; 1.5–10).</summary>
+    public double SwrCutoff { get; set; } = 3.0;
+
+    /// <summary>Refuse to transmit outside the band edges (dial plus the audio tone in SSB/digital).</summary>
+    public bool BandCheck { get; set; } = true;
+
     // ---------------- Waterfall ----------------
 
     /// <summary>Waterfall colours: "Classic", "Amber" or "Grey".</summary>

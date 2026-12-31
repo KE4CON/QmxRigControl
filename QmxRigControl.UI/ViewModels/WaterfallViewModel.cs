@@ -240,7 +240,7 @@ public sealed partial class WaterfallViewModel : ObservableObject
         if (!await _host.SetIqModeAsync(true))
         {
             source.Dispose();
-            SetStatus("The radio did not accept I/Q mode, so the waterfall can't start.", error: true);
+            SetStatus("The radio did not accept I/Q mode (CAT Q9), so the waterfall can't start. Older firmware may not have it; the QRP Labs CAT manual 1_04_003 lists it.", error: true);
             return;
         }
 
