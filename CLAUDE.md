@@ -118,6 +118,10 @@ targets at least 44 px, no hover-only controls, no window wider than the screen.
   manual tells the two QDX versions apart (both answer the same VN, as far as documented), so each radio
   gets a profile the operator picks or names on first connect, and the profile sets which band buttons show
   (a QDX shows only its own bands; today every band shows and the radio refuses ones it can't do).
+  QDX bands (qrp-labs.com/qdx.html, 2026-12-31): low-band version 80/60/40/30/20 m; high-band version
+  20/17/15/12/11/10 m. 11 m is not an amateur band in the US: no band button, and the band check refuses
+  transmit there. QRP Labs recommends QDX firmware 1_10 for now (1_12 has reported issues); a firmware
+  setting can move the QDX to other bands after hardware changes, so the profile's band list is editable.
 - **Phase 3G — Getting contacts into Ham Radio Deluxe** (Jim, 2026-12-31: HRD Logbook is his master log;
   part of the 3D logbook work). This program's log stays the first copy (P4); HRD gets a copy.
   1. ADIF that HRD reads fully: today we write CALL, QSO_DATE/TIME_ON(/OFF), FREQ, BAND, MODE/SUBMODE,
